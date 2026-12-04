@@ -8,43 +8,42 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 
 import argparse
-from collections import Counter, defaultdict, deque
-from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
-from io import BytesIO
-from itertools import combinations
 import json
-from pathlib import Path
 import random
 import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
-from threading import Event, Thread
 import time
-
-import imagehash
-import numpy as np
-from PIL import Image, ImageOps
-import pyarrow.parquet as pq
-import requests
+from collections import Counter, defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from io import BytesIO
+from itertools import combinations
+from pathlib import Path
+from threading import Event, Thread
 
 import build_pilot_2d as pilot
+import imagehash
+import numpy as np
+import pyarrow.parquet as pq
+import requests
+from huggingface_hub import get_token
+from PIL import Image, ImageOps
 
 REX = "rajpurkarlab/ReXGradient-160K"
 REX_REVISION = "b9277dd929190931f5a8b6ae19f3e3c8aae2f1f7"
 REX_BASE = f"https://huggingface.co/datasets/{REX}/resolve/{REX_REVISION}"
+
+
 def _resolve_hf_token() -> str:
     token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
     if not token:
-        from huggingface_hub import get_token
-
         token = get_token()
     if not token:
         raise RuntimeError(
-            "HuggingFace token required to download gated ReXGradient-160K. "
-            "Set HF_TOKEN or run `hf auth login`."
+            "HuggingFace token required to download gated ReXGradient-160K. Set HF_TOKEN or run `hf auth login`."
         )
     return token.strip()
 
@@ -61,15 +60,14 @@ class HashIndex:
 
     def __init__(self, values, radius=5):
         self.radius = radius
-        self.slices = [(i * 64 // (radius + 1), (i + 1) * 64 // (radius + 1))
-                       for i in range(radius + 1)]
+        self.slices = [(i * 64 // (radius + 1), (i + 1) * 64 // (radius + 1)) for i in range(radius + 1)]
         self.blocks = [defaultdict(list) for _ in self.slices]
         for value in set(values):
             for block, key in self.keys(value):
                 block[key].append(value)
 
     def keys(self, value):
-        for block, (lo, hi) in zip(self.blocks, self.slices):
+        for block, (lo, hi) in zip(self.blocks, self.slices, strict=False):
             yield block, (value >> lo) & ((1 << (hi - lo)) - 1)
 
     def matches(self, value):
@@ -84,8 +82,7 @@ def hash_values(row, name):
 
 
 def image_hashes(image, prefix=""):
-    return {f"{prefix}phash": str(imagehash.phash(image)),
-            f"{prefix}dhash": str(imagehash.dhash(image))}
+    return {f"{prefix}phash": str(imagehash.phash(image)), f"{prefix}dhash": str(imagehash.dhash(image))}
 
 
 def identities(row):
@@ -97,17 +94,16 @@ class Holdout:
         self.patients = set().union(*(identities(row) for row in rows))
         self.ids = {row["id"] for row in rows}
         self.groups = {row["group"] for row in rows}
-        self.hashes = {name: {value for row in rows for value in hash_values(row, name)}
-                       for name in ("phash", "dhash")}
+        self.hashes = {
+            name: {value for row in rows for value in hash_values(row, name)} for name in ("phash", "dhash")
+        }
         self.indices = {name: HashIndex(values) for name, values in self.hashes.items()}
 
     def identity_match(self, row):
-        return bool(self.patients & identities(row) or row["id"] in self.ids
-                    or row["group"] in self.groups)
+        return bool(self.patients & identities(row) or row["id"] in self.ids or row["group"] in self.groups)
 
     def hash_match(self, row):
-        return any(index.matches(value) for name, index in self.indices.items()
-                   for value in hash_values(row, name))
+        return any(index.matches(value) for name, index in self.indices.items() for value in hash_values(row, name))
 
 
 def render(stage, holdout, record, source):
@@ -159,33 +155,45 @@ def copy_pilot(stage):
 
 
 PATTERNS = (
-    r"atelectas\w*", r"cardiomegal\w*|enlarged (?:heart|cardiac silhouette)",
-    r"consolidat\w*|airspace disease", r"(?:pulmonary|interstitial|alveolar) edema|edema",
-    r"(?:pleural )?effusions?", r"emphysem\w*", r"(?:pulmonary |interstitial )?fibrosis|fibrotic changes?",
-    r"(?:hiatal |diaphragmatic )?hernias?", r"(?:pulmonary |airspace )?infiltrat\w*",
+    r"atelectas\w*",
+    r"cardiomegal\w*|enlarged (?:heart|cardiac silhouette)",
+    r"consolidat\w*|airspace disease",
+    r"(?:pulmonary|interstitial|alveolar) edema|edema",
+    r"(?:pleural )?effusions?",
+    r"emphysem\w*",
+    r"(?:pulmonary |interstitial )?fibrosis|fibrotic changes?",
+    r"(?:hiatal |diaphragmatic )?hernias?",
+    r"(?:pulmonary |airspace )?infiltrat\w*",
     r"(?:(?:pulmonary|lung|hilar|mediastinal) )?mass(?:es)?",
     r"(?:pulmonary |lung )?nodul(?:e|es|ar opacit(?:y|ies))",
-    r"pleural thicken\w*", r"pneumoni(?:a|as)", r"pneumothora(?:x|ces|xes)",
+    r"pleural thicken\w*",
+    r"pneumoni(?:a|as)",
+    r"pneumothora(?:x|ces|xes)",
 )
-MENTIONS = re.compile("|".join(f"(?P<{label}>\\b(?:{pattern})\\b)"
-                               for label, pattern in zip(CXR_CLASSES, PATTERNS)), re.I)
+MENTIONS = re.compile(
+    "|".join(f"(?P<{label}>\\b(?:{pattern})\\b)" for label, pattern in zip(CXR_CLASSES, PATTERNS, strict=False)), re.I
+)
 BOUNDARY = re.compile(r"[.;:\n]|\b(?:but|however|although|except|whereas|with)\b", re.I)
 NEGATION = re.compile(
     r"\b(?:no(?! (?:change|interval|significant change|increase|decrease)\b)|without|"
     r"negative for|resolved|absent|free of|clear of|resolution of|"
-    r"no evidence of|no longer (?:seen|present)|not (?:seen|present|demonstrated))\b", re.I
+    r"no evidence of|no longer (?:seen|present)|not (?:seen|present|demonstrated))\b",
+    re.I,
 )
 UNCERTAIN = re.compile(
     r"\b(?:cannot (?:exclude|rule out)|difficult to exclude|possible|possibly|questionable|"
-    r"suspect(?:ed)?|may represent|could represent|concerning for|versus|vs\.?)\b", re.I
+    r"suspect(?:ed)?|may represent|could represent|concerning for|versus|vs\.?)\b",
+    re.I,
 )
 POST_NEG = re.compile(
     r"^\s+(?:(?:is|are|has|have)\s+)?(?:resolved|absent|not (?:seen|present|identified|"
-    r"demonstrated)|no longer (?:seen|present))\b", re.I
+    r"demonstrated)|no longer (?:seen|present))\b",
+    re.I,
 )
 NORMAL = re.compile(
     r"\b(?:normal chest(?: radiograph| x-ray)?|no acute cardiopulmonary "
-    r"(?:abnormalit(?:y|ies)|disease|process|findings)|no active cardiopulmonary disease)\b", re.I
+    r"(?:abnormalit(?:y|ies)|disease|process|findings)|no active cardiopulmonary disease)\b",
+    re.I,
 )
 
 
@@ -194,8 +202,8 @@ def assertions(findings, impression):
     for section in (findings, impression):
         for clause in BOUNDARY.split(section):
             for match in MENTIONS.finditer(clause):
-                prefix = clause[:match.start()]
-                suffix = clause[match.end():]
+                prefix = clause[: match.start()]
+                suffix = clause[match.end() :]
                 if UNCERTAIN.search(prefix) or re.match(r"\s+(?:cannot be excluded|is possible)\b", suffix, re.I):
                     uncertain.add(match.lastgroup)
                 elif NEGATION.search(prefix) or POST_NEG.match(suffix):
@@ -226,8 +234,11 @@ def rex_members(session):
             impression = (row["Impression"] or "").strip()
             if not (findings and impression and row["PatientID"] and row["StudyInstanceUid"]):
                 continue
-            views = [(path, view.upper().strip()) for path, view in
-                     zip(row["ImagePath"], row["ImageViewPosition"], strict=True) if path and view]
+            views = [
+                (path, view.upper().strip())
+                for path, view in zip(row["ImagePath"], row["ImageViewPosition"], strict=True)
+                if path and view
+            ]
             if split == "validation":
                 views = [(path, view) for path, view in views if view in FRONTAL]
             if not views:
@@ -250,13 +261,24 @@ def rex_candidates(session):
         pos, neg, suspected = assertions(findings, impression)
         explicit_normal = bool(NORMAL.search(impression)) and not suspected
         record = {
-            "id": f"rexgradient:{image_id}", "image_id": image_id, "source": "rexgradient",
-            "source_split": split, "patient_id": patient, "study_id": study,
-            "group": f"rexgradient:{patient}", "modality": "radiograph", "view": view,
-            "pos_labels": pos, "neg_labels": neg, "known_ontology": "cxr14_rex",
-            "text_long": f"Findings: {findings}\nImpression: {impression}", "text_short": impression,
-            "hard_neg_text": (counterfactual(pos, neg, int(image_id, 16))
-                              or ("The radiograph shows acute pulmonary edema." if explicit_normal else None)),
+            "id": f"rexgradient:{image_id}",
+            "image_id": image_id,
+            "source": "rexgradient",
+            "source_split": split,
+            "patient_id": patient,
+            "study_id": study,
+            "group": f"rexgradient:{patient}",
+            "modality": "radiograph",
+            "view": view,
+            "pos_labels": pos,
+            "neg_labels": neg,
+            "known_ontology": "cxr14_rex",
+            "text_long": f"Findings: {findings}\nImpression: {impression}",
+            "text_short": impression,
+            "hard_neg_text": (
+                counterfactual(pos, neg, int(image_id, 16))
+                or ("The radiograph shows acute pulmonary edema." if explicit_normal else None)
+            ),
             "explicit_normal": explicit_normal,
         }
         if split == "train" and record["hard_neg_text"] is None:
@@ -266,7 +288,7 @@ def rex_candidates(session):
             raise ValueError(f"Duplicate ReXGradient image metadata for {key}")
         by_member[key] = record
         counts[split] += 1
-    print(f"Eligible ReXGradient studies by official split: {dict(counts)}", flush=True)
+    print(f"Eligible ReXGradient studies by official split: {dict(counts)}", flush=True)  # noqa: T201
     return by_member
 
 
@@ -286,12 +308,13 @@ def fetch_range(headers, part, start, end, stop):
             return payload
         offset = start + len(payload)
         try:
-            with requests.get(url, headers={**headers, "Range": f"bytes={offset}-{end}"},
-                              stream=True, timeout=(15, 45)) as response:
+            with requests.get(
+                url, headers={**headers, "Range": f"bytes={offset}-{end}"}, stream=True, timeout=(15, 45)
+            ) as response:
                 response.raise_for_status()
                 expected = f"bytes {offset}-{end}/"
                 if response.status_code != 206 or not response.headers.get("Content-Range", "").startswith(expected):
-                    raise IOError(f"Invalid ReXGradient byte range for part {part:02d}")
+                    raise OSError(f"Invalid ReXGradient byte range for part {part:02d}")
                 for chunk in response.iter_content(chunk_size=2**20):
                     if stop.is_set():
                         return payload
@@ -304,7 +327,7 @@ def fetch_range(headers, part, start, end, stop):
             if attempt == 4:
                 raise
         stop.wait(2**attempt)
-    raise IOError(f"Incomplete ReXGradient byte range for part {part:02d}")
+    raise OSError(f"Incomplete ReXGradient byte range for part {part:02d}")
 
 
 def stream_archive(headers, sink, stop, errors, transfers):
@@ -313,6 +336,7 @@ def stream_archive(headers, sink, stop, errors, transfers):
     pending = deque()
     try:
         with sink, ThreadPoolExecutor(max_workers=transfers) as readers:
+
             def submit():
                 location = next(ranges, None)
                 if location is not None:
@@ -328,7 +352,7 @@ def stream_archive(headers, sink, stop, errors, transfers):
                     if stop.is_set():
                         break
                     if start == 0:
-                        print(f"Streaming ReXGradient archive part {part:02d}", flush=True)
+                        print(f"Streaming ReXGradient archive part {part:02d}", flush=True)  # noqa: T201
                     sink.write(payload)
             finally:
                 stop.set()
@@ -347,7 +371,9 @@ def build_rex(stage, executor, counts, eval_target, train_target, transfers=8):
         candidates = rex_candidates(session)
         stop, errors = Event(), []
         proc = subprocess.Popen(["zstd", "-qdc"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        producer = Thread(target=stream_archive, args=(dict(session.headers), proc.stdin, stop, errors, transfers), daemon=True)
+        producer = Thread(
+            target=stream_archive, args=(dict(session.headers), proc.stdin, stop, errors, transfers), daemon=True
+        )
         producer.start()
         pending = deque()
         evaluation, train = [], []
@@ -360,14 +386,16 @@ def build_rex(stage, executor, counts, eval_target, train_target, transfers=8):
             if record is None:
                 counts[reason] += 1
                 return
-            rows, limit = (evaluation, eval_target) if record["source_split"] == "validation" else (train, train_target)
+            rows, limit = (
+                (evaluation, eval_target) if record["source_split"] == "validation" else (train, train_target)
+            )
             if len(rows) == limit or record["study_id"] in seen_studies:
                 (stage / record["image"]).unlink()
                 return
             rows.append(record)
             seen_studies.add(record["study_id"])
             if len(rows) % 5000 == 0 or len(rows) == limit:
-                print(f"ReXGradient {record['source_split']}: {len(rows):,} encoded", flush=True)
+                print(f"ReXGradient {record['source_split']}: {len(rows):,} encoded", flush=True)  # noqa: T201
 
         try:
             with tarfile.open(fileobj=proc.stdout, mode="r|", bufsize=2**20) as archive:
@@ -382,11 +410,17 @@ def build_rex(stage, executor, counts, eval_target, train_target, transfers=8):
                     matched[split] += 1
                     if record["study_id"] in queued_studies:
                         continue
-                    if (split == "validation" and len(evaluation) < eval_target
-                            or split == "train" and len(train) < train_target):
+                    if (
+                        split == "validation"
+                        and len(evaluation) < eval_target
+                        or split == "train"
+                        and len(train) < train_target
+                    ):
                         queued_studies.add(record["study_id"])
                         # Hold a small bounded queue of PNGs while CPU workers encode.
-                        pending.append(executor.submit(render, stage, None, record, archive.extractfile(member).read()))
+                        pending.append(
+                            executor.submit(render, stage, None, record, archive.extractfile(member).read())
+                        )
                     if len(pending) >= 16:
                         collect()
                     if len(evaluation) >= eval_target and len(train) >= train_target:
@@ -402,7 +436,7 @@ def build_rex(stage, executor, counts, eval_target, train_target, transfers=8):
             producer.join()
     if errors:
         raise RuntimeError("ReXGradient archive download failed") from errors[0]
-    print(f"ReXGradient archive matches: {dict(matched)}", flush=True)
+    print(f"ReXGradient archive matches: {dict(matched)}", flush=True)  # noqa: T201
     if len(evaluation) != eval_target or len(train) < train_target:
         raise RuntimeError(f"ReXGradient archive yielded {len(evaluation)} eval and {len(train)} train images")
     return evaluation, train
@@ -420,11 +454,18 @@ def nih_record(row):
             f"Review of the chest radiograph demonstrates {findings}.",
             f"The chest radiograph is notable for {findings}.",
         )[selector % 4]
-        record["text_short"] = (findings.capitalize() + ".", f"Evidence of {findings}.",
-                                f"Radiographic findings of {findings}.")[selector % 3]
+        record["text_short"] = (
+            findings.capitalize() + ".",
+            f"Evidence of {findings}.",
+            f"Radiographic findings of {findings}.",
+        )[selector % 3]
     else:
-        normal = ("No acute cardiopulmonary abnormality.", "No radiographic evidence of acute chest disease.",
-                  "Normal chest radiograph.", "No abnormal findings on the chest radiograph.")
+        normal = (
+            "No acute cardiopulmonary abnormality.",
+            "No radiographic evidence of acute chest disease.",
+            "Normal chest radiograph.",
+            "No abnormal findings on the chest radiograph.",
+        )
         record["text_short"] = normal[selector % len(normal)]
         record["text_long"] = f"Chest radiograph reviewed. {record['text_short']}"
     record["hard_neg_text"] = counterfactual(pos, record["neg_labels"], selector)
@@ -433,8 +474,11 @@ def nih_record(row):
 
 def load_shard(stage, holdout, path, source, normal_keys):
     builder = nih_record if source == "nih14" else lambda row: pilot.roco_record(row, "train")
-    schema = (["image_id", "patient_id", "labels", "label_names", "fold"] if source == "nih14"
-              else ["image_id", "caption", "cui"])
+    schema = (
+        ["image_id", "patient_id", "labels", "label_names", "fold"]
+        if source == "nih14"
+        else ["image_id", "caption", "cui"]
+    )
     accepted, rejected = [], Counter()
     with pq.ParquetFile(path) as parquet:
         for i in range(parquet.num_row_groups):
@@ -497,27 +541,30 @@ def build_shards(stage, cache, executor, holdout, repo, total, cap, rejected):
         rng.shuffle(additional)
         normal_order = normal_only + additional
         # Preserve one exam from as many normal-only patients as the cap allows.
-        normal_keys = set(normal_order[:sick // 3 + 2000])
-        print(f"NIH train has {sick:,} abnormal and {len(normal_order):,} normal rows "
-              f"from {len(sick_patients | normal_by_patient.keys()):,} patients before hash filtering", flush=True)
+        normal_keys = set(normal_order[: sick // 3 + 2000])
+        print(  # noqa: T201
+            f"NIH train has {sick:,} abnormal and {len(normal_order):,} normal rows "
+            f"from {len(sick_patients | normal_by_patient.keys()):,} patients before hash filtering",
+            flush=True,
+        )
     records, hashes, ids = [], set(), set()
     for start in range(0, len(paths), executor._max_workers):
-        batch = paths[start:start + executor._max_workers]
-        for path, (rows, counts) in zip(batch, executor.map(
-                lambda p: load_shard(stage, holdout, p, source, normal_keys), batch)):
+        batch = paths[start : start + executor._max_workers]
+        for path, (rows, counts) in zip(
+            batch, executor.map(lambda p: load_shard(stage, holdout, p, source, normal_keys), batch), strict=False
+        ):
             rejected.update(counts)
             for record in rows:
                 if record["id"] in ids:
                     raise ValueError(f"Duplicate source ID: {record['id']}")
                 ids.add(record["id"])
-                if (cap is not None and len(records) >= cap
-                        or source == "rocov2" and record["phash"] in hashes):
+                if cap is not None and len(records) >= cap or source == "rocov2" and record["phash"] in hashes:
                     (stage / record["image"]).unlink()
                     rejected["cap_or_duplicate"] += 1
                     continue
                 records.append(record)
                 hashes.add(record["phash"])
-            print(f"{source}: {len(records):,} kept after {path.name}", flush=True)
+            print(f"{source}: {len(records):,} kept after {path.name}", flush=True)  # noqa: T201
         if cap is not None and len(records) >= cap:
             break
     if source == "nih14":
@@ -550,22 +597,27 @@ def build_local(stage, executor, holdout, removed):
             else:
                 kept.append(record)
                 seen_hashes.add(record["phash"])
-        print(f"{source}: {sum(row['source'] == source for row in kept):,} kept", flush=True)
+        print(f"{source}: {sum(row['source'] == source for row in kept):,} kept", flush=True)  # noqa: T201
     return kept
 
 
-ADDED = ("The target radiograph additionally shows {}.",
-         "Compared with the reference image, {} is now visible.",
-         "The interval findings include {}.", "New on the target view: {}.")
-REMOVED = ("The target radiograph no longer shows {}.",
-           "On the comparison view, {} is no longer evident.",
-           "There is interval resolution of {}.", "No longer visible on the target view: {}.")
+ADDED = (
+    "The target radiograph additionally shows {}.",
+    "Compared with the reference image, {} is now visible.",
+    "The interval findings include {}.",
+    "New on the target view: {}.",
+)
+REMOVED = (
+    "The target radiograph no longer shows {}.",
+    "On the comparison view, {} is no longer evident.",
+    "There is interval resolution of {}.",
+    "No longer visible on the target view: {}.",
+)
 
 
 def delta_text(added, removed, rng):
     templates = [(ADDED, added), (REMOVED, removed)]
-    return " ".join(rng.choice(options).format(pilot.phrase(labels))
-                    for options, labels in templates if labels)
+    return " ".join(rng.choice(options).format(pilot.phrase(labels)) for options, labels in templates if labels)
 
 
 def delta_pairs(train, holdout):
@@ -588,8 +640,7 @@ def delta_pairs(train, holdout):
     pairs, used = [], set()
     for kind, total in (("sick_vs_sick", 42000), ("normal_vs_sick", 18000)):
         keys = sorted(edges[kind])
-        weights = {key: [len(buckets[a]) * len(buckets[b]) for a, b in edges[kind][key]]
-                   for key in keys}
+        weights = {key: [len(buckets[a]) * len(buckets[b]) for a, b in edges[kind][key]] for key in keys}
         for _ in range(total):
             for _ in range(2000):
                 change = rng.choice(keys)
@@ -605,12 +656,20 @@ def delta_pairs(train, holdout):
             added, removed = sorted(right - left), sorted(left - right)
             if rng.randrange(2):
                 a, b, added, removed = b, a, removed, added
-            pairs.append({
-                "id": f"raddelta:train:{len(pairs):05d}", "image_a": a["image"], "image_b": b["image"],
-                "pos_a": a["pos_labels"], "pos_b": b["pos_labels"], "added_findings": added,
-                "removed_findings": removed, "delta_text_ab": delta_text(added, removed, rng),
-                "delta_text_ba": delta_text(removed, added, rng), "pair_type": kind,
-            })
+            pairs.append(
+                {
+                    "id": f"raddelta:train:{len(pairs):05d}",
+                    "image_a": a["image"],
+                    "image_b": b["image"],
+                    "pos_a": a["pos_labels"],
+                    "pos_b": b["pos_labels"],
+                    "added_findings": added,
+                    "removed_findings": removed,
+                    "delta_text_ab": delta_text(added, removed, rng),
+                    "delta_text_ba": delta_text(removed, added, rng),
+                    "pair_type": kind,
+                }
+            )
     rng.shuffle(pairs)
     return pairs
 
@@ -629,7 +688,7 @@ def exact_minimum(train, holdout, name):
     values = np.array(list(values), dtype=np.uint64)
     minimum = 64
     for start in range(0, len(values), 128):
-        scores = np.bitwise_count(values[start:start + 128, None] ^ reference)
+        scores = np.bitwise_count(values[start : start + 128, None] ^ reference)
         minimum = min(minimum, int(scores.min()))
         if minimum == 7:
             break
@@ -645,8 +704,11 @@ def verify(stage, train, evaluation, pairs):
         raise ValueError(f"Leakage found: {len(patients)} patients, {id_hits} identities, {hash_hits} hashes")
     by_path = {row["image"]: row for row in train}
     paths = set(by_path) | {row["image"] for row in evaluation}
-    if (len(by_path) != len(train) or len({row["id"] for row in train + evaluation}) != len(train) + len(evaluation)
-            or paths != {path.relative_to(stage).as_posix() for path in (stage / "images").glob("*/*.jpg")}):
+    if (
+        len(by_path) != len(train)
+        or len({row["id"] for row in train + evaluation}) != len(train) + len(evaluation)
+        or paths != {path.relative_to(stage).as_posix() for path in (stage / "images").glob("*/*.jpg")}
+    ):
         raise ValueError("Manifest IDs or image paths disagree with the output files")
     seen = set()
     for pair in pairs:
@@ -654,23 +716,36 @@ def verify(stage, train, evaluation, pairs):
         left, right = set(a["pos_labels"]), set(b["pos_labels"])
         key = tuple(sorted((a["id"], b["id"])))
         kind = "sick_vs_sick" if left and right else "normal_vs_sick"
-        if (key in seen or identities(a) & identities(b) or not 1 <= len(left ^ right) <= 2
-                or set(pair["added_findings"]) != right - left or set(pair["removed_findings"]) != left - right
-                or pair["pair_type"] != kind or pair["pos_a"] != a["pos_labels"] or pair["pos_b"] != b["pos_labels"]):
+        if (
+            key in seen
+            or identities(a) & identities(b)
+            or not 1 <= len(left ^ right) <= 2
+            or set(pair["added_findings"]) != right - left
+            or set(pair["removed_findings"]) != left - right
+            or pair["pair_type"] != kind
+            or pair["pos_a"] != a["pos_labels"]
+            or pair["pos_b"] != b["pos_labels"]
+        ):
             raise ValueError(f"Invalid delta pair {pair['id']}")
         seen.add(key)
     pair_counts = Counter(row["pair_type"] for row in pairs)
     if pair_counts != {"sick_vs_sick": 42000, "normal_vs_sick": 18000}:
         raise ValueError(f"Invalid delta pair counts: {pair_counts}")
     return {
-        "train_eval_patient_overlap": len(patients), "train_eval_identity_overlap_rows": id_hits,
-        "train_eval_near_duplicate_rows": hash_hits, "hamming_exclusion_radius": 5,
+        "train_eval_patient_overlap": len(patients),
+        "train_eval_identity_overlap_rows": id_hits,
+        "train_eval_near_duplicate_rows": hash_hits,
+        "hamming_exclusion_radius": 5,
         "minimum_train_eval_phash_distance": exact_minimum(train, holdout, "phash"),
         "minimum_train_eval_dhash_distance": exact_minimum(train, holdout, "dhash"),
-        "train_delta_pairs": len(pairs), "train_delta_pairs_by_type": dict(pair_counts),
-        "train_delta_pairs_by_source": dict(Counter(
-            "+".join(sorted((by_path[pair["image_a"]]["source"], by_path[pair["image_b"]]["source"])))
-            for pair in pairs)),
+        "train_delta_pairs": len(pairs),
+        "train_delta_pairs_by_type": dict(pair_counts),
+        "train_delta_pairs_by_source": dict(
+            Counter(
+                "+".join(sorted((by_path[pair["image_a"]]["source"], by_path[pair["image_b"]]["source"])))
+                for pair in pairs
+            )
+        ),
     }
 
 
@@ -712,25 +787,33 @@ def build(stage, cache, executor):
     pilot.write_jsonl(stage / "eval_rexgradient.jsonl", rex_eval)
     pilot.write_jsonl(stage / "train.jsonl", train)
     pilot.write_jsonl(stage / "train_delta_pairs.jsonl", pairs)
-    print("Verifying all train/eval identities, perceptual hashes and delta pairs", flush=True)
+    print("Verifying all train/eval identities, perceptual hashes and delta pairs", flush=True)  # noqa: T201
     stats = verify(stage, train, evaluation, pairs)
-    stats.update({
-        "train_images": len(train), "train_by_source": dict(Counter(row["source"] for row in train)),
-        "nih_train_no_finding": sum(not row["pos_labels"] for row in nih_train),
-        "nih_train_unique_patients": len({row["patient_id"] for row in nih_train}),
-        "eval_images_by_source": dict(Counter(row["source"] for row in evaluation)),
-        "eval_delta_pairs": len(pilot.read_jsonl(stage / "eval_delta_pairs.jsonl")),
-        "rex_eval_split": "validation", "rex_eval_unique_studies": len({row["study_id"] for row in rex_eval}),
-        "rejections_by_source": {source: dict(counts) for source, counts in removed.items()},
-        "source_revisions": {**pilot.REVISIONS, REX: REX_REVISION},
-        "elapsed_seconds": round(time.monotonic() - started, 1),
-    })
+    stats.update(
+        {
+            "train_images": len(train),
+            "train_by_source": dict(Counter(row["source"] for row in train)),
+            "nih_train_no_finding": sum(not row["pos_labels"] for row in nih_train),
+            "nih_train_unique_patients": len({row["patient_id"] for row in nih_train}),
+            "eval_images_by_source": dict(Counter(row["source"] for row in evaluation)),
+            "eval_delta_pairs": len(pilot.read_jsonl(stage / "eval_delta_pairs.jsonl")),
+            "rex_eval_split": "validation",
+            "rex_eval_unique_studies": len({row["study_id"] for row in rex_eval}),
+            "rejections_by_source": {source: dict(counts) for source, counts in removed.items()},
+            "source_revisions": {**pilot.REVISIONS, REX: REX_REVISION},
+            "elapsed_seconds": round(time.monotonic() - started, 1),
+        }
+    )
     path = stage / "stats.json"
     path.write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     stats["disk_usage"] = subprocess.check_output(["du", "-sh", stage], text=True).split()[0]
     stats["disk_usage_bytes"] = int(subprocess.check_output(["du", "-sB1", stage], text=True).split()[0])
     path.write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    if len(rex_eval) != 1500 or stats["rex_eval_unique_studies"] != 1500 or stats["disk_usage_bytes"] >= 15_000_000_000:
+    if (
+        len(rex_eval) != 1500
+        or stats["rex_eval_unique_studies"] != 1500
+        or stats["disk_usage_bytes"] >= 15_000_000_000
+    ):
         raise ValueError("Output failed evaluation size or disk budget")
     return stats
 
@@ -746,8 +829,11 @@ def verify_output(output, executor):
             continue
         rows = pilot.read_jsonl(path)
         if name == "eval_rexgradient":
-            if (len(rows) != 1500 or len({row["study_id"] for row in rows}) != 1500
-                    or any(row["source_split"] != "validation" or row["view"] not in FRONTAL for row in rows)):
+            if (
+                len(rows) != 1500
+                or len({row["study_id"] for row in rows}) != 1500
+                or any(row["source_split"] != "validation" or row["view"] not in FRONTAL for row in rows)
+            ):
                 raise ValueError("ReXGradient evaluation studies or views are invalid")
         else:
             for row in rows:
@@ -758,13 +844,17 @@ def verify_output(output, executor):
     def verify_image(row):
         path = output / row["image"]
         with Image.open(path) as image:
-            if (image.format != "JPEG" or image.mode != "RGB" or max(image.size) > 512
-                    or any(row[key] != value for key, value in image_hashes(image).items())):
+            if (
+                image.format != "JPEG"
+                or image.mode != "RGB"
+                or max(image.size) > 512
+                or any(row[key] != value for key, value in image_hashes(image).items())
+            ):
                 raise ValueError(f"Training or ReXGradient evaluation JPEG failed verification: {path}")
 
     images = train + [row for row in evaluation if row["source"] == "rexgradient"]
     for start in range(0, len(images), 512):
-        for _ in executor.map(verify_image, images[start:start + 512]):
+        for _ in executor.map(verify_image, images[start : start + 512]):
             pass
     pairs = pilot.read_jsonl(output / "train_delta_pairs.jsonl")
     stats = verify(output, train, evaluation, pairs)
@@ -782,7 +872,7 @@ def main():
     output = args.output.resolve()
     if args.verify_only:
         with ThreadPoolExecutor(max_workers=args.workers) as executor:
-            print(json.dumps(verify_output(output, executor), indent=2, sort_keys=True))
+            print(json.dumps(verify_output(output, executor), indent=2, sort_keys=True))  # noqa: T201
         return
     if output.exists():
         raise FileExistsError(output)
@@ -794,7 +884,7 @@ def main():
         with ThreadPoolExecutor(max_workers=args.workers) as executor:
             stats = build(stage, cache, executor)
         stage.rename(output)
-    print(json.dumps(stats, indent=2, sort_keys=True), flush=True)
+    print(json.dumps(stats, indent=2, sort_keys=True), flush=True)  # noqa: T201
 
 
 if __name__ == "__main__":

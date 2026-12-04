@@ -2,24 +2,24 @@
 """Build and validate the Radstral 2D pilot from pinned source revisions."""
 
 import argparse
+import json
+import random
+import re
+import tempfile
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from io import BytesIO
 from itertools import combinations
-import json
 from pathlib import Path
-import random
-import re
-import tempfile
-import time
 
-from huggingface_hub import hf_hub_url
-from huggingface_hub.utils import build_hf_headers
 import imagehash
-from PIL import Image, ImageOps
 import pyarrow.parquet as pq
 import requests
+from huggingface_hub import hf_hub_url
+from huggingface_hub.utils import build_hf_headers
+from PIL import Image, ImageOps
 from tqdm import tqdm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,16 +31,43 @@ REVISIONS = {
     ROCO: "80ffeef4eb8d34d27cb5c2815305f1d8aee8a83c",
 }
 CLASSES = (
-    "Atelectasis", "Cardiomegaly", "Consolidation", "Edema", "Effusion",
-    "Emphysema", "Fibrosis", "Hernia", "Infiltration", "Mass", "Nodule",
-    "Pleural_Thickening", "Pneumonia", "Pneumothorax",
+    "Atelectasis",
+    "Cardiomegaly",
+    "Consolidation",
+    "Edema",
+    "Effusion",
+    "Emphysema",
+    "Fibrosis",
+    "Hernia",
+    "Infiltration",
+    "Mass",
+    "Nodule",
+    "Pleural_Thickening",
+    "Pneumonia",
+    "Pneumothorax",
 )
-DISPLAY = dict(zip(CLASSES, (
-    "atelectasis", "cardiomegaly", "airspace consolidation", "pulmonary edema",
-    "pleural effusion", "emphysema", "pulmonary fibrosis", "hernia",
-    "pulmonary infiltrates", "a pulmonary mass", "a pulmonary nodule",
-    "pleural thickening", "pneumonia", "pneumothorax",
-)))
+DISPLAY = dict(
+    zip(
+        CLASSES,
+        (
+            "atelectasis",
+            "cardiomegaly",
+            "airspace consolidation",
+            "pulmonary edema",
+            "pleural effusion",
+            "emphysema",
+            "pulmonary fibrosis",
+            "hernia",
+            "pulmonary infiltrates",
+            "a pulmonary mass",
+            "a pulmonary nodule",
+            "pleural thickening",
+            "pneumonia",
+            "pneumothorax",
+        ),
+        strict=False,
+    )
+)
 SEED = 42
 NIH_TRAIN_SHARDS = sorted(random.Random(SEED).sample(range(32), 19))
 
@@ -144,8 +171,9 @@ def sample_nih(patients, target, split):
         for finding in range(len(CLASSES)):
             for normal in (False, True):
                 edges = [
-                    (b - {finding}, b) for b in patterns if finding in b
-                    and (len(b) == 1) == normal and b - {finding} in patterns
+                    (b - {finding}, b)
+                    for b in patterns
+                    if finding in b and (len(b) == 1) == normal and b - {finding} in patterns
                 ]
                 edges.sort(key=lambda edge: (-len(patterns[edge[1]]), tuple(sorted(edge[1]))))
                 seeded = set()
@@ -181,6 +209,7 @@ def sample_nih(patients, target, split):
     # Fill the normal and positive budgets separately, leaving room for
     # singleton patients to reach the exact target without splitting groups.
     sick_goal = target - normal_goal
+
     def normal_share(pid):
         return counts[pid]["No Finding"] / len(patients[pid])
 
@@ -200,20 +229,29 @@ def nih_record(row, split):
     image_id = row["image_id"]
     flipped = CLASSES[int(image_id.split("_")[0]) % len(CLASSES)]
     return {
-        "id": f"nih14:{image_id}", "source": "nih14", "source_split": split,
-        "image_id": image_id, "patient_id": row["patient_id"],
-        "group": f"nih14:{row['patient_id']}", "fold": row["fold"],
-        "modality": "radiograph", "pos_labels": labels,
-        "neg_labels": [] if labels else list(CLASSES), "known_ontology": "nih14",
+        "id": f"nih14:{image_id}",
+        "source": "nih14",
+        "source_split": split,
+        "image_id": image_id,
+        "patient_id": row["patient_id"],
+        "group": f"nih14:{row['patient_id']}",
+        "fold": row["fold"],
+        "modality": "radiograph",
+        "pos_labels": labels,
+        "neg_labels": [] if labels else list(CLASSES),
+        "known_ontology": "nih14",
         "text_long": (
-            f"The chest radiograph shows {finding_text}." if labels
+            f"The chest radiograph shows {finding_text}."
+            if labels
             else "Normal chest radiograph with no acute cardiopulmonary abnormality."
         ),
         "text_short": finding_text or "normal chest radiograph with no acute cardiopulmonary abnormality",
         "hard_neg_text": (
             f"The chest radiograph shows {phrase(labels[1:])} with no evidence of {phrase(labels[:1])}."
-            if len(labels) > 1 else f"The chest radiograph shows no evidence of {phrase(labels)}."
-            if labels else f"The chest radiograph shows {DISPLAY[flipped]}."
+            if len(labels) > 1
+            else f"The chest radiograph shows no evidence of {phrase(labels)}."
+            if labels
+            else f"The chest radiograph shows {DISPLAY[flipped]}."
         ),
     }
 
@@ -226,9 +264,10 @@ class HashIndex:
 
     @staticmethod
     def keys(value):
-        return [(offset, (value >> offset) & mask) for offset, mask in (
-            (0, 8191), (13, 8191), (26, 8191), (39, 8191), (52, 4095)
-        )]
+        return [
+            (offset, (value >> offset) & mask)
+            for offset, mask in ((0, 8191), (13, 8191), (26, 8191), (39, 8191), (52, 4095))
+        ]
 
     def add(self, value):
         for key in self.keys(value):
@@ -236,8 +275,7 @@ class HashIndex:
 
     def matches(self, value):
         return any(
-            (value ^ candidate).bit_count() <= 4
-            for key in self.keys(value) for candidate in self.buckets.get(key, ())
+            (value ^ candidate).bit_count() <= 4 for key in self.keys(value) for candidate in self.buckets.get(key, ())
         )
 
 
@@ -280,8 +318,10 @@ def render_nih(entries, split, stage, hashes, eval_groups, executor, removed):
     shards = defaultdict(list)
     for entry in entries:
         shards[entry[0]].append(entry)
-    jobs = [executor.submit(render_nih_shard, path, rows, split, stage, hashes, eval_groups)
-            for path, rows in shards.items()]
+    jobs = [
+        executor.submit(render_nih_shard, path, rows, split, stage, hashes, eval_groups)
+        for path, rows in shards.items()
+    ]
     records, hits = [], {}
     for job in tqdm(jobs, desc=f"Encode NIH {split}"):
         accepted, rejected = job.result()
@@ -314,9 +354,9 @@ def trim_nih_training(records, stage, target):
             continue
         (sick if row["pos_labels"] else normal).append(row)
     sick.sort(key=lambda row: min(support[label] for label in row["pos_labels"]), reverse=True)
-    chosen = normal[:normal_excess] + sick[:excess - normal_excess]
+    chosen = normal[:normal_excess] + sick[: excess - normal_excess]
     if len(chosen) < excess:
-        chosen.extend(normal[normal_excess:normal_excess + excess - len(chosen)])
+        chosen.extend(normal[normal_excess : normal_excess + excess - len(chosen)])
     excluded_ids = {row["id"] for row in chosen}
     for row in chosen:
         (stage / row["image"]).unlink()
@@ -343,7 +383,9 @@ def overlap(record, hashes, groups):
 
 
 ROCO_MODALITIES = {
-    "C0040405": "CT", "C0024485": "MRI", "C1306645": "radiograph",
+    "C0040405": "CT",
+    "C0024485": "MRI",
+    "C1306645": "radiograph",
 }
 OTHER_MODALITY_CUIS = {"C0002978", "C0041618", "C0032743", "C3472245", "C0040399"}
 OTHER_MODALITY = re.compile(
@@ -354,7 +396,8 @@ OTHER_MODALITY = re.compile(
     r"positron emission\w*|PET|SPECT|scintigra\w*|fluoroscop\w*|"
     r"photograph\w*|clinical photo\w*|intraoperative (?:view|image)|"
     r"diagrams?|schematic\w*|illustrations?|(?:flow\s*)?charts?|graphs?|plots?|"
-    r"3[ -]?D (?:reconstruction|rendering|model))\b", re.I
+    r"3[ -]?D (?:reconstruction|rendering|model))\b",
+    re.I,
 )
 CAPTION_MODALITY = {
     "CT": re.compile(r"\bCT\b|\bcomputed tomography\b", re.I),
@@ -366,7 +409,8 @@ FINDING = re.compile(
     r"\b(?:a |an |the )?(?:small |large |mild |moderate |severe |acute |"
     r"chronic )?(?:pleural effusion|pneumothorax|fracture|consolidation|"
     r"atelectasis|cardiomegaly|pulmonary edema|hydronephrosis|hemorrhage|"
-    r"abscess|pulmonary nodule|mass|ascites|pneumonia)\b", re.I
+    r"abscess|pulmonary nodule|mass|ascites|pneumonia)\b",
+    re.I,
 )
 
 
@@ -387,23 +431,33 @@ def roco_record(row, split):
     laterality = {m.group().lower() for m in SIDE.finditer(first)}
     hard_neg = None
     if len(laterality) == 1 and not re.search(r"\b(?:bilateral\w*|biventricular)\b", first, re.I):
+
         def flip(match):
             original = match.group()
             opposite = "right" if original.lower() == "left" else "left"
-            return opposite.capitalize() if original.istitle() else opposite.upper() if original.isupper() else opposite
+            return (
+                opposite.capitalize() if original.istitle() else opposite.upper() if original.isupper() else opposite
+            )
 
         hard_neg = SIDE.sub(flip, first)
     else:
         positive = re.search(r"\b(?:shows?|showing|demonstrates?|demonstrating|reveals?|revealing)\s+", first, re.I)
-        finding = FINDING.match(first[positive.end():]) if positive else None
+        finding = FINDING.match(first[positive.end() :]) if positive else None
         if finding:
             label = re.sub(r"^(?:a|an|the) ", "", finding.group(), flags=re.I)
             hard_neg = f"The {modality} shows no evidence of {label.lower()}."
     image_id = row["image_id"]
     return {
-        "id": f"rocov2:{image_id}", "source": "rocov2", "source_split": split,
-        "image_id": image_id, "group": f"rocov2:{image_id}", "modality": modality,
-        "cui": row["cui"], "text_long": caption, "text_short": short, "hard_neg_text": hard_neg,
+        "id": f"rocov2:{image_id}",
+        "source": "rocov2",
+        "source_split": split,
+        "image_id": image_id,
+        "group": f"rocov2:{image_id}",
+        "modality": modality,
+        "cui": row["cui"],
+        "text_long": caption,
+        "text_short": short,
+        "hard_neg_text": hard_neg,
     }
 
 
@@ -412,8 +466,11 @@ def render_roco_shard(path, split, limit, hashes, eval_groups):
     with pq.ParquetFile(path) as parquet:
         for i in range(parquet.num_row_groups):
             columns = parquet.read_row_group(i, columns=["image_id", "caption", "cui"]).to_pylist()
-            candidates = [(offset, record) for offset, raw in enumerate(columns)
-                          if (record := roco_record(raw, split)) is not None]
+            candidates = [
+                (offset, record)
+                for offset, raw in enumerate(columns)
+                if (record := roco_record(raw, split)) is not None
+            ]
             rejected["modality_or_caption_filter"] += len(columns) - len(candidates)
             if not candidates:
                 continue
@@ -440,7 +497,7 @@ def build_roco(cache, split, target, stage, hashes, eval_groups, executor, remov
     random.Random(f"{SEED}/roco/{split}").shuffle(order)
     records, seen_images, seen_ids = [], set(), set()
     for start in range(0, total, 4 if split == "train" else 1):
-        batch = order[start:start + (4 if split == "train" else 1)]
+        batch = order[start : start + (4 if split == "train" else 1)]
         downloads = [executor.submit(download, cache, ROCO, split, index, total) for index in batch]
         paths = [job.result() for job in tqdm(downloads, desc=f"Download ROCOv2 {split}")]
         cap = min(target - len(records) + 60, 1700)
@@ -475,8 +532,11 @@ LOCAL_QA = {
     "Is orthopaedic hardware (plates, screws or wires) visible in this radiograph?": "orthopaedic hardware",
 }
 LOCAL_LABEL_MAP = {
-    "a nodule": "Nodule", "a mass": "Mass", "pleural effusion": "Effusion",
-    "a rib or clavicle fracture": "Fracture", "pleural thickening": "Pleural_Thickening",
+    "a nodule": "Nodule",
+    "a mass": "Mass",
+    "pleural effusion": "Effusion",
+    "a rib or clavicle fracture": "Fracture",
+    "pleural thickening": "Pleural_Thickening",
     "diffuse nodules": "Diffuse Nodule",
 }
 
@@ -519,9 +579,16 @@ def local_record(source, rows):
         return None
     image_id = Path(row["images"][0]).stem
     return {
-        "id": f"{source}:{image_id}", "source": source, "source_split": "train", "image_id": image_id,
-        "group": row["group"], "modality": "radiograph", "pos_labels": pos, "neg_labels": neg,
-        "text_long": description, "text_short": phrase(pos) if pos else description.rstrip("."),
+        "id": f"{source}:{image_id}",
+        "source": source,
+        "source_split": "train",
+        "image_id": image_id,
+        "group": row["group"],
+        "modality": "radiograph",
+        "pos_labels": pos,
+        "neg_labels": neg,
+        "text_long": description,
+        "text_short": phrase(pos) if pos else description.rstrip("."),
         "hard_neg_text": flipped,
     }
 
@@ -591,22 +658,18 @@ def delta_pairs(records, split):
                     by_type[kind][dropped].append((by_labels[a], by_labels[b]))
 
     pairs = []
-    for kind, total in (("sick_vs_sick", 300 if split == "test" else 7800),
-                        ("normal_vs_sick", 300 if split == "test" else 4200)):
+    for kind, total in (
+        ("sick_vs_sick", 300 if split == "test" else 7800),
+        ("normal_vs_sick", 300 if split == "test" else 4200),
+    ):
         used = set()
         groups = by_type[kind]
         keys = [(label,) for label in CLASSES] if split == "test" else sorted(groups)
         if any(key not in groups for key in keys):
             raise RuntimeError(f"Missing delta pattern for {split} {kind}")
-        weighted = {
-            key: [len(a) * len(b) for a, b in groups[key]]
-            for key in keys
-        }
+        weighted = {key: [len(a) * len(b) for a, b in groups[key]] for key in keys}
         for i in range(total):
-            if split == "test":
-                added = keys[i % len(keys)]
-            else:
-                added = rng.choice(keys)
+            added = keys[i % len(keys)] if split == "test" else rng.choice(keys)
             for _ in range(500):
                 left, right = rng.choices(groups[added], weights=weighted[added])[0]
                 a, b = rng.choice(left), rng.choice(right)
@@ -630,12 +693,20 @@ def delta_pairs(records, split):
                     raise RuntimeError(f"Exhausted distinct train pairs for {kind}")
             findings = phrase(added)
             lead = "Compared to the reference chest radiograph, the target"
-            pairs.append({
-                "id": f"raddelta:{split}:{len(pairs):05d}", "image_a": a["image"], "image_b": b["image"],
-                "pos_a": a["pos_labels"], "pos_b": b["pos_labels"], "added_findings": list(added),
-                "removed_findings": [], "delta_text_ab": f"{lead} additionally shows {findings}.",
-                "delta_text_ba": f"{lead} no longer shows {findings}.", "pair_type": kind,
-            })
+            pairs.append(
+                {
+                    "id": f"raddelta:{split}:{len(pairs):05d}",
+                    "image_a": a["image"],
+                    "image_b": b["image"],
+                    "pos_a": a["pos_labels"],
+                    "pos_b": b["pos_labels"],
+                    "added_findings": list(added),
+                    "removed_findings": [],
+                    "delta_text_ab": f"{lead} additionally shows {findings}.",
+                    "delta_text_ba": f"{lead} no longer shows {findings}.",
+                    "pair_type": kind,
+                }
+            )
     rng.shuffle(pairs)
     return pairs
 
@@ -666,9 +737,11 @@ def validate_images(root, records, executor):
 
 def validate_pairs(pairs, records, split):
     lookup = {record["image"]: record for record in records}
-    expected = {"sick_vs_sick": 300, "normal_vs_sick": 300} if split == "test" else {
-        "sick_vs_sick": 7800, "normal_vs_sick": 4200
-    }
+    expected = (
+        {"sick_vs_sick": 300, "normal_vs_sick": 300}
+        if split == "test"
+        else {"sick_vs_sick": 7800, "normal_vs_sick": 4200}
+    )
     by_type = Counter()
     seen = set()
     for pair in pairs:
@@ -677,10 +750,17 @@ def validate_pairs(pairs, records, split):
         added = pos_b - pos_a
         kind = "sick_vs_sick" if pos_a else "normal_vs_sick"
         key = (a["id"], b["id"])
-        if (key in seen or a["patient_id"] == b["patient_id"] or not pos_a < pos_b
-                or len(added) > (1 if split == "test" else 2) or pair["pair_type"] != kind
-                or set(pair["added_findings"]) != added or pair["removed_findings"]
-                or pair["pos_a"] != a["pos_labels"] or pair["pos_b"] != b["pos_labels"]):
+        if (
+            key in seen
+            or a["patient_id"] == b["patient_id"]
+            or not pos_a < pos_b
+            or len(added) > (1 if split == "test" else 2)
+            or pair["pair_type"] != kind
+            or set(pair["added_findings"]) != added
+            or pair["removed_findings"]
+            or pair["pos_a"] != a["pos_labels"]
+            or pair["pos_b"] != b["pos_labels"]
+        ):
             raise ValueError(f"Invalid RadDelta pair {pair['id']}")
         seen.add(key)
         by_type[kind] += 1
@@ -690,8 +770,9 @@ def validate_pairs(pairs, records, split):
         kind: dict(Counter(label for pair in pairs if pair["pair_type"] == kind for label in pair["added_findings"]))
         for kind in expected
     }
-    if split == "test" and any(set(counts) != set(CLASSES) or max(counts.values()) - min(counts.values()) > 1
-                                for counts in support.values()):
+    if split == "test" and any(
+        set(counts) != set(CLASSES) or max(counts.values()) - min(counts.values()) > 1 for counts in support.values()
+    ):
         raise ValueError(f"Unbalanced eval RadDelta support: {support}")
     return {"by_type": dict(by_type), "added_class_support": support}
 
@@ -722,19 +803,19 @@ def verify(root, executor):
         raise ValueError(f"Unexpected eval sizes: NIH {len(nih_test)}, ROCOv2 {len(roco_test)}")
     if len({r["id"] for r in records}) != len(records) or len({r["image"] for r in records}) != len(records):
         raise ValueError("Duplicate output record IDs or image paths")
-    if any(row["source_split"] != "train" for row in train) or any(row["source_split"] != "test" for row in evaluation):
+    if any(row["source_split"] != "train" for row in train) or any(
+        row["source_split"] != "test" for row in evaluation
+    ):
         raise ValueError("Unexpected source split")
     if any(row["source"] != "nih14" for row in nih_test) or any(row["source"] != "rocov2" for row in roco_test):
         raise ValueError("Unexpected eval sources")
     paths = {Path(row["image"]) for row in records}
-    if any(path.is_absolute() or ".." in path.parts or path.parts[:1] != ("images",)
-           for path in paths):
+    if any(path.is_absolute() or ".." in path.parts or path.parts[:1] != ("images",) for path in paths):
         raise ValueError("Invalid relative image path")
     disk_paths = {path.relative_to(root) for path in (root / "images").glob("*/*.jpg")}
     if disk_paths != paths:
         raise ValueError("On-disk JPEGs disagree with manifest paths")
-    if any(not 1 <= len(row["text_short"].split()) <= 25
-           for row in records if row["source"] == "rocov2"):
+    if any(not 1 <= len(row["text_short"].split()) <= 25 for row in records if row["source"] == "rocov2"):
         raise ValueError("Invalid ROCOv2 short caption length")
     validate_images(root, records, executor)
     hashes, groups = eval_index(evaluation)
@@ -753,15 +834,20 @@ def verify(root, executor):
     train_pairs = validate_pairs(read_jsonl(root / "train_delta_pairs.jsonl"), nih_train, "train")
     eval_pairs = validate_pairs(read_jsonl(root / "eval_delta_pairs.jsonl"), nih_test, "test")
     return {
-        "train_images": len(train), "train_by_source": dict(Counter(r["source"] for r in train)),
+        "train_images": len(train),
+        "train_by_source": dict(Counter(r["source"] for r in train)),
         "train_nih_patients": len({r["patient_id"] for r in nih_train}),
-        "eval_nih_images": len(nih_test), "eval_nih_patients": len({r["patient_id"] for r in nih_test}),
+        "eval_nih_images": len(nih_test),
+        "eval_nih_patients": len({r["patient_id"] for r in nih_test}),
         "eval_roco_images": len(roco_test),
-        "nih_train_label_support": coverage(nih_train), "nih_eval_label_support": coverage(nih_test),
+        "nih_train_label_support": coverage(nih_train),
+        "nih_eval_label_support": coverage(nih_test),
         "roco_train_modalities": dict(Counter(r["modality"] for r in train if r["source"] == "rocov2")),
         "roco_eval_modalities": dict(Counter(r["modality"] for r in roco_test)),
-        "train_delta_pairs": train_pairs, "eval_delta_pairs": eval_pairs,
-        "verified_jpegs": len(records), "verified_train_eval_overlap": 0,
+        "train_delta_pairs": train_pairs,
+        "eval_delta_pairs": eval_pairs,
+        "verified_jpegs": len(records),
+        "verified_train_eval_overlap": 0,
     }
 
 
@@ -801,7 +887,9 @@ def build(stage, cache, executor):
         removed[source].update(rejected)
     random.Random(SEED).shuffle(train)
     files = {
-        "train": train, "eval_nih14": nih_test, "eval_rocov2": roco_test,
+        "train": train,
+        "eval_nih14": nih_test,
+        "eval_rocov2": roco_test,
         "train_delta_pairs": delta_pairs(nih_train, "train"),
         "eval_delta_pairs": delta_pairs(nih_test, "test"),
     }
@@ -809,20 +897,24 @@ def build(stage, cache, executor):
         write_jsonl(stage / f"{name}.jsonl", records)
     stats = verify(stage, executor)
     direct = ("patient_or_group_only", "phash_only", "patient_or_group_and_phash")
-    stats.update({
-        "seed": SEED, "source_revisions": REVISIONS, "nih_train_shards": NIH_TRAIN_SHARDS,
-        "nih_data_credit": "NIH Clinical Center, Wang et al. CVPR 2017, https://nihcc.app.box.com/v/ChestXray-NIHCC",
-        "rocov2_license": "CC BY-NC-SA 4.0",
-        "nih_train_candidates_before_leakage_filter": len(train_entries),
-        "train_eval_phash_max_distance": 4,
-        "train_eval_duplicates_removed": sum(counter[key] for counter in removed.values() for key in direct),
-        "deduplication_counts_by_source": {
-            source: {**dict.fromkeys(direct, 0), **counter} for source, counter in removed.items()
-        },
-        "eval_rocov2_within_split_duplicates_removed": roco_test_rejections["within_rocov2_exact_hash_or_id"],
-        "image_bytes": sum(file.stat().st_size for file in (stage / "images").glob("*/*.jpg")),
-        "elapsed_seconds": round(time.monotonic() - started, 1),
-    })
+    stats.update(
+        {
+            "seed": SEED,
+            "source_revisions": REVISIONS,
+            "nih_train_shards": NIH_TRAIN_SHARDS,
+            "nih_data_credit": "NIH Clinical Center, Wang et al. CVPR 2017, https://nihcc.app.box.com/v/ChestXray-NIHCC",
+            "rocov2_license": "CC BY-NC-SA 4.0",
+            "nih_train_candidates_before_leakage_filter": len(train_entries),
+            "train_eval_phash_max_distance": 4,
+            "train_eval_duplicates_removed": sum(counter[key] for counter in removed.values() for key in direct),
+            "deduplication_counts_by_source": {
+                source: {**dict.fromkeys(direct, 0), **counter} for source, counter in removed.items()
+            },
+            "eval_rocov2_within_split_duplicates_removed": roco_test_rejections["within_rocov2_exact_hash_or_id"],
+            "image_bytes": sum(file.stat().st_size for file in (stage / "images").glob("*/*.jpg")),
+            "elapsed_seconds": round(time.monotonic() - started, 1),
+        }
+    )
     return stats
 
 
@@ -837,7 +929,7 @@ def main():
     with ExitStack() as stack:
         executor = stack.enter_context(ThreadPoolExecutor(max_workers=args.workers))
         if args.verify_only:
-            print(json.dumps(verify(output, executor), indent=2))
+            print(json.dumps(verify(output, executor), indent=2))  # noqa: T201
             return
         if output.exists():
             raise FileExistsError(f"Output already exists: {output}")
@@ -849,7 +941,7 @@ def main():
         stats = build(stage, cache, executor)
         (stage / "stats.json").write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         stage.rename(output)
-        print(json.dumps(stats, indent=2))
+        print(json.dumps(stats, indent=2))  # noqa: T201
 
 
 if __name__ == "__main__":

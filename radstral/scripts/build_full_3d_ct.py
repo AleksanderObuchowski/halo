@@ -17,26 +17,23 @@ from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-import numpy as np
-from huggingface_hub import HfApi, constants, hf_hub_download
-from tqdm import tqdm
-
 import build_pilot_3d_ct as pilot
-
+import numpy as np
+from huggingface_hub import HfApi, constants, get_token, hf_hub_download
+from tqdm import tqdm
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = ROOT / "data/pilot_3d_ct"
 OUTPUT = ROOT / "data/full_3d_ct"
+
+
 def _resolve_hf_token() -> str:
     token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
     if not token:
-        from huggingface_hub import get_token
-
         token = get_token()
     if not token:
         raise RuntimeError(
-            "HuggingFace token required to download gated CT-RATE. "
-            "Set HF_TOKEN or run `hf auth login`."
+            "HuggingFace token required to download gated CT-RATE. Set HF_TOKEN or run `hf auth login`."
         )
     return token.strip()
 
@@ -108,18 +105,14 @@ def select_volumes(candidates, reused, labels, excluded):
 
 def make_pairs(records, labels, rng):
     bits = {label: 1 << index for index, label in enumerate(labels)}
-    encoded = np.array([sum(bits[label] for label in row["pos_labels"])
-                        for row in records], dtype=np.uint32)
-    differences = np.array([mask.bit_count() for mask in range(1 << len(labels))],
-                           dtype=np.uint8)
+    encoded = np.array([sum(bits[label] for label in row["pos_labels"]) for row in records], dtype=np.uint32)
+    differences = np.array([mask.bit_count() for mask in range(1 << len(labels))], dtype=np.uint8)
     groups = {1: defaultdict(list), 2: defaultdict(list)}
     for first in range(len(records) - 1):
-        xor = encoded[first] ^ encoded[first + 1:]
+        xor = encoded[first] ^ encoded[first + 1 :]
         distances = differences[xor]
         for offset in np.flatnonzero((distances == 1) | (distances == 2)):
-            groups[int(distances[offset])][int(xor[offset])].append(
-                (first, first + 1 + int(offset))
-            )
+            groups[int(distances[offset])][int(xor[offset])].append((first, first + 1 + int(offset)))
 
     # Cycle through distinct changed-label sets, without duplicate unordered pairs.
     chosen = []
@@ -150,14 +143,18 @@ def make_pairs(records, labels, rng):
         a, b = records[first], records[second]
         added = positives[second] - positives[first]
         removed = positives[first] - positives[second]
-        pairs.append({
-            "id": f"{a['id']}__{b['id']}",
-            "volume_a_id": a["id"], "volume_b_id": b["id"],
-            "volume_a_path": a["volume_path"], "volume_b_path": b["volume_path"],
-            "added_labels": [label for label in labels if label in added],
-            "removed_labels": [label for label in labels if label in removed],
-            "num_differences": len(added) + len(removed),
-        })
+        pairs.append(
+            {
+                "id": f"{a['id']}__{b['id']}",
+                "volume_a_id": a["id"],
+                "volume_b_id": b["id"],
+                "volume_a_path": a["volume_path"],
+                "volume_b_path": b["volume_path"],
+                "added_labels": [label for label in labels if label in added],
+                "removed_labels": [label for label in labels if label in removed],
+                "num_differences": len(added) + len(removed),
+            }
+        )
     return pairs
 
 
@@ -176,10 +173,14 @@ def validate(result, train, evaluation, pairs, eval_pairs, labels):
     if overlap:
         raise ValueError(f"Train/eval patient overlap: {overlap}")
     stats = {
-        "source_dataset": pilot.REPO, "source_revision": pilot.REVISION,
-        "seed": pilot.SEED, "patient_id_overlap": len(overlap),
-        "frame_shape": list(pilot.SHAPE), "dtype": "uint8",
-        "abdomen": ABDOMEN, "splits": {},
+        "source_dataset": pilot.REPO,
+        "source_revision": pilot.REVISION,
+        "seed": pilot.SEED,
+        "patient_id_overlap": len(overlap),
+        "frame_shape": list(pilot.SHAPE),
+        "dtype": "uint8",
+        "abdomen": ABDOMEN,
+        "splits": {},
     }
     archives = set()
     for split, rows in splits.items():
@@ -199,17 +200,21 @@ def validate(result, train, evaluation, pairs, eval_pairs, labels):
             key = frozenset((a["id"], b["id"]))
             added = set(b["pos_labels"]) - set(a["pos_labels"])
             removed = set(a["pos_labels"]) - set(b["pos_labels"])
-            if (a["patient_id"] == b["patient_id"] or key in seen
-                    or pair["volume_a_path"] != a["volume_path"]
-                    or pair["volume_b_path"] != b["volume_path"]
-                    or set(pair["added_labels"]) != added
-                    or set(pair["removed_labels"]) != removed
-                    or pair["num_differences"] != len(added) + len(removed)
-                    or pair["num_differences"] not in (1, 2)):
+            if (
+                a["patient_id"] == b["patient_id"]
+                or key in seen
+                or pair["volume_a_path"] != a["volume_path"]
+                or pair["volume_b_path"] != b["volume_path"]
+                or set(pair["added_labels"]) != added
+                or set(pair["removed_labels"]) != removed
+                or pair["num_differences"] != len(added) + len(removed)
+                or pair["num_differences"] not in (1, 2)
+            ):
                 raise ValueError(f"Invalid {split} pair: {pair['id']}")
             seen.add(key)
         stats["splits"][split] = {
-            "volumes": len(rows), "unique_patients": len(patient_ids(rows)),
+            "volumes": len(rows),
+            "unique_patients": len(patient_ids(rows)),
             "positive_counts": positive_counts(rows, labels),
             "pairs": len(split_pairs),
             "pair_difference_counts": dict(Counter(p["num_differences"] for p in split_pairs)),
@@ -247,15 +252,21 @@ def build(workers):
     def download(path, directory):
         for attempt in range(5):
             try:
-                return Path(hf_hub_download(
-                    pilot.REPO, path, repo_type="dataset", revision=pilot.REVISION,
-                    token=token, local_dir=directory,
-                ))
+                return Path(
+                    hf_hub_download(
+                        pilot.REPO,
+                        path,
+                        repo_type="dataset",
+                        revision=pilot.REVISION,
+                        token=token,
+                        local_dir=directory,
+                    )
+                )
             except (OSError, RuntimeError) as error:
                 if attempt == 4:
                     raise
-                print(f"Retrying {path} after {type(error).__name__}", flush=True)
-                time.sleep(2 ** attempt)
+                print(f"Retrying {path} after {type(error).__name__}", flush=True)  # noqa: T201
+                time.sleep(2**attempt)
 
     # Reuse the pilot's CSV joins, exclusion rules, conversion and raw cleanup.
     os.environ["HF_TOKEN"] = token
@@ -271,7 +282,7 @@ def build(workers):
         for row in reused + evaluation:
             link_or_copy(PILOT / row["volume_path"], result / row["volume_path"])
 
-        print("Indexing CT-RATE training reconstructions", flush=True)
+        print("Indexing CT-RATE training reconstructions", flush=True)  # noqa: T201
         candidates, labels = pilot.load_candidates(api, "train", "train", stage / "metadata")
         selected = select_volumes(candidates, reused, labels, patient_ids(reused + evaluation))
         raw_bound = sum(sorted((volume.size for volume in selected), reverse=True)[:workers])
@@ -283,8 +294,7 @@ def build(workers):
 
         archive_bytes = sum(path.stat().st_size for path in destination.iterdir())
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            jobs = {pool.submit(pilot.process, volume, stage, destination): volume
-                    for volume in selected}
+            jobs = {pool.submit(pilot.process, volume, stage, destination): volume for volume in selected}
             try:
                 for job in tqdm(as_completed(jobs), total=len(jobs), unit="scan", mininterval=15):
                     volume = jobs[job]
@@ -311,12 +321,10 @@ def build(workers):
         }
         stats_path = result / "stats.json"
         stats_path.touch()
-        stats["disk_usage"] = subprocess.check_output(
-            ["du", "-sh", str(result)], text=True
-        ).split()[0]
+        stats["disk_usage"] = subprocess.check_output(["du", "-sh", str(result)], text=True).split()[0]
         stats_path.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
         result.rename(OUTPUT)
-    print(json.dumps(stats, indent=2))
+    print(json.dumps(stats, indent=2))  # noqa: T201
 
 
 if __name__ == "__main__":

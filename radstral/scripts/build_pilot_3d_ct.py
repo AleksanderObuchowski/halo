@@ -26,7 +26,6 @@ from huggingface_hub import HfApi, hf_hub_download
 from huggingface_hub.errors import GatedRepoError
 from tqdm import tqdm
 
-
 REPO = "ibrahimhamamci/CT-RATE"
 REVISION = "7d13bc33e987314ed0fbf285ae324fbcab6c99b3"
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "pilot_3d_ct"
@@ -34,8 +33,7 @@ SEED = 20261203
 DISK_LIMIT = 15_000_000_000
 SHAPE = (16, 3, 336, 336)
 WINDOWS = (("lung", -1350, 150), ("mediastinum", -160, 240), ("bone", -500, 1300))
-SPLITS = {"train": ("train", "train", 320, 1500, 2),
-          "eval": ("valid", "validation", 120, 300, 1)}
+SPLITS = {"train": ("train", "train", 320, 1500, 2), "eval": ("valid", "validation", 120, 300, 1)}
 VOLUME_NAME = re.compile(r"((train|valid)_\d+)_([a-z]+)_\d+\.nii\.gz")
 EXCLUSION = re.compile(r"\b((?:train|valid)_\d+(?:_[a-z]+(?:_\d+)?)?)(?!\w)")
 
@@ -54,8 +52,7 @@ class Volume:
 
 
 def download(path, directory):
-    return Path(hf_hub_download(REPO, path, repo_type="dataset", revision=REVISION,
-                                token=True, local_dir=directory))
+    return Path(hf_hub_download(REPO, path, repo_type="dataset", revision=REVISION, token=True, local_dir=directory))
 
 
 def read_table(path, required):
@@ -97,8 +94,9 @@ def load_candidates(api, split, csv_split, directory):
     # The official directories identify anonymized patients, then studies, then
     # reconstructions. The split prefix is part of the released patient ID.
     candidates = {}
-    files = api.list_repo_tree(REPO, path_in_repo=f"dataset/{split}", recursive=True,
-                               repo_type="dataset", revision=REVISION, token=True)
+    files = api.list_repo_tree(
+        REPO, path_in_repo=f"dataset/{split}", recursive=True, repo_type="dataset", revision=REVISION, token=True
+    )
     missing_report = {"", "nan", "none", "not given", "not given.", "n/a"}
     for entry in files:
         name = Path(entry.path).name
@@ -128,8 +126,17 @@ def load_candidates(api, split, csv_split, directory):
             continue
         if not all(value in (0, 1) for value in values):
             continue
-        candidate = Volume(volume_id, patient, entry.path, entry.size, findings, impressions,
-                           tuple(map(bool, values)), slope, intercept)
+        candidate = Volume(
+            volume_id,
+            patient,
+            entry.path,
+            entry.size,
+            findings,
+            impressions,
+            tuple(map(bool, values)),
+            slope,
+            intercept,
+        )
         previous = candidates.get(patient)
         if previous is None or (candidate.size, candidate.id) < (previous.size, previous.id):
             candidates[patient] = candidate
@@ -196,11 +203,15 @@ def make_record(volume, labels, rng):
     else:
         hard_negative = summary([negatives[int(rng.integers(len(negatives)))]])
     return {
-        "id": volume.id, "patient_id": volume.patient_id,
-        "volume_path": f"volumes/{volume.id}.npz", "modality": "3D chest CT",
+        "id": volume.id,
+        "patient_id": volume.patient_id,
+        "volume_path": f"volumes/{volume.id}.npz",
+        "modality": "3D chest CT",
         "text_long": f"Findings: {volume.findings}\nImpressions: {volume.impressions}",
-        "text_short": summary(positives), "pos_labels": positives,
-        "neg_labels": negatives, "known_ontology": "ct_rate_18",
+        "text_short": summary(positives),
+        "pos_labels": positives,
+        "neg_labels": negatives,
+        "known_ontology": "ct_rate_18",
         "hard_neg_text": hard_negative,
     }
 
@@ -229,13 +240,18 @@ def make_pairs(records, labels, count, max_difference, rng):
         a, b = records[first], records[second]
         added = positives[second] - positives[first]
         removed = positives[first] - positives[second]
-        pairs.append({
-            "id": f"{a['id']}__{b['id']}", "volume_a_id": a["id"], "volume_b_id": b["id"],
-            "volume_a_path": a["volume_path"], "volume_b_path": b["volume_path"],
-            "added_labels": [label for label in labels if label in added],
-            "removed_labels": [label for label in labels if label in removed],
-            "num_differences": len(added) + len(removed),
-        })
+        pairs.append(
+            {
+                "id": f"{a['id']}__{b['id']}",
+                "volume_a_id": a["id"],
+                "volume_b_id": b["id"],
+                "volume_a_path": a["volume_path"],
+                "volume_b_path": b["volume_path"],
+                "added_labels": [label for label in labels if label in added],
+                "removed_labels": [label for label in labels if label in removed],
+                "num_differences": len(added) + len(removed),
+            }
+        )
     return pairs
 
 
@@ -297,8 +313,13 @@ def pixel_stats(histogram):
         present = np.flatnonzero(counts)
         mean = float(counts @ values / counts.sum())
         std = float(np.sqrt(counts @ ((values - mean) ** 2) / counts.sum()))
-        result[name] = {"hu_window": [low, high], "min": int(present[0]),
-                        "max": int(present[-1]), "mean": mean, "std": std}
+        result[name] = {
+            "hu_window": [low, high],
+            "min": int(present[0]),
+            "max": int(present[-1]),
+            "mean": mean,
+            "std": std,
+        }
     return result
 
 
@@ -312,8 +333,7 @@ def validate_budget(stage, volumes, workers):
     # Allow for ZIP overhead and rounded-up filesystem allocation per volume.
     archive_bound = len(volumes) * (math.prod(SHAPE) + 65536)
     active_raw = sum(sorted((volume.size for volume in volumes), reverse=True)[:workers])
-    existing = sum(path.stat().st_blocks * 512 for path in stage.rglob("*")
-                   if stat.S_ISREG(path.stat().st_mode))
+    existing = sum(path.stat().st_blocks * 512 for path in stage.rglob("*") if stat.S_ISREG(path.stat().st_mode))
     bound = archive_bound + active_raw + existing + 16 * 1024**2
     if bound > DISK_LIMIT or bound > shutil.disk_usage(stage).free:
         raise ValueError(f"Insufficient disk budget for at most {bound:,} bytes")
@@ -365,8 +385,11 @@ def build(output, workers):
         budget = validate_budget(stage, volumes, workers)
         histograms = {split: np.zeros((3, 256), dtype=np.int64) for split in cohorts}
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            jobs = {pool.submit(process, volume, stage, destination): (split, volume.id)
-                    for split, cohort in cohorts.items() for volume in cohort}
+            jobs = {
+                pool.submit(process, volume, stage, destination): (split, volume.id)
+                for split, cohort in cohorts.items()
+                for volume in cohort
+            }
             try:
                 for future in tqdm(as_completed(jobs), total=len(jobs), unit="scan"):
                     split, volume_id = jobs[future]
@@ -379,10 +402,15 @@ def build(output, workers):
                     future.cancel()
 
         stats = {
-            "source_dataset": REPO, "source_revision": REVISION, "seed": SEED,
-            "patient_id_overlap": len(train_ids & eval_ids), "labels": list(ontology),
-            "frame_shape": list(SHAPE), "dtype": "uint8",
-            "peak_disk_bytes_bound": budget, "disk_limit_bytes": DISK_LIMIT,
+            "source_dataset": REPO,
+            "source_revision": REVISION,
+            "seed": SEED,
+            "patient_id_overlap": len(train_ids & eval_ids),
+            "labels": list(ontology),
+            "frame_shape": list(SHAPE),
+            "dtype": "uint8",
+            "peak_disk_bytes_bound": budget,
+            "disk_limit_bytes": DISK_LIMIT,
             "archive_bytes": sum(path.stat().st_size for path in destination.iterdir()),
             "pixel_stats": pixel_stats(sum(histograms.values())),
             "splits": {},
@@ -394,20 +422,21 @@ def build(output, workers):
             counts = Counter(label for record in records for label in record["pos_labels"])
             positives = {record["id"] for record in records if record["pos_labels"]}
             stats["splits"][split] = {
-                "source_split": SPLITS[split][0], "volumes": len(records),
+                "source_split": SPLITS[split][0],
+                "volumes": len(records),
                 "unique_patients": len({record["patient_id"] for record in records}),
                 "positive_counts": {label: counts[label] for label in ontology},
                 "zero_positive_volumes": len(records) - len(positives),
                 "pairs": len(pairs),
-                "pair_difference_counts": dict(sorted(Counter(
-                    pair["num_differences"] for pair in pairs).items())),
-                "sick_vs_sick_pairs": sum(pair["volume_a_id"] in positives and
-                                           pair["volume_b_id"] in positives for pair in pairs),
+                "pair_difference_counts": dict(sorted(Counter(pair["num_differences"] for pair in pairs).items())),
+                "sick_vs_sick_pairs": sum(
+                    pair["volume_a_id"] in positives and pair["volume_b_id"] in positives for pair in pairs
+                ),
                 "pixel_stats": pixel_stats(histograms[split]),
             }
         (result / "stats.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
         result.rename(output)
-    print(json.dumps(stats, indent=2))
+    print(json.dumps(stats, indent=2))  # noqa: T201
 
 
 def main():

@@ -47,7 +47,8 @@ def build_corlip_pu_targets(
             oi, oj = onts[i], onts[j]
             pi, pj = pos_sets[i], pos_sets[j]
 
-            if oi is not None and oi == oj:
+            same_ont = (oi is not None and oi == oj) or (oi in ("nih14", "cxr14_rex") and oj in ("nih14", "cxr14_rex"))
+            if same_ont:
                 if is_norm[i] and is_norm[j]:
                     compat[i, j] = normal_compat
                     neg_w[i, j] = 0.15

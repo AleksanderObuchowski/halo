@@ -461,7 +461,7 @@ def eval_raddelta_and_cir(
     added_precs = []
     for idx, p in enumerate(valid):
         tgt_set = label_sets[int(ib[idx].item())]
-        added = set(p.get("added") or p.get("added_labels") or [])
+        added = set(p.get("added_findings") or p.get("added") or p.get("added_labels") or [])
         cand_sets = [label_sets[j] for j in top5[idx]]
         exact_set_hits.append(1.0 if any(cs == tgt_set for cs in cand_sets) else 0.0)
         if added:

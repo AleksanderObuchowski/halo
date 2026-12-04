@@ -429,7 +429,8 @@ class RadstralContrastiveTrainer:
                         hard_neg_embeds=hn_all,
                         hard_neg_mask=hn_mask_all,
                     )
-                total_loss = l_2d
+                accum_loss_val += l_2d.item() / grad_accum
+                (l_2d / grad_accum).backward()
                 step_metrics.update(m_2d)
 
                 if it_delta_2d is not None:
@@ -454,7 +455,9 @@ class RadstralContrastiveTrainer:
                         raw_model.logit_scale,
                         all_gather_objects_flat(d_keys),
                     )
-                    total_loss = total_loss + cfg.delta_weight * l_del
+                    w_del = cfg.delta_weight * l_del
+                    accum_loss_val += w_del.item() / grad_accum
+                    (w_del / grad_accum).backward()
                     step_metrics.update(m_del)
 
                 if it_3d is not None and (step % cfg.ct3d_every == 0):
@@ -487,7 +490,7 @@ class RadstralContrastiveTrainer:
                         hard_neg_embeds=hn3_all,
                         hard_neg_mask=hn3_mask_all,
                     )
-                    total_loss = total_loss + cfg.ct3d_weight * l_3d
+                    loss_3d_block = cfg.ct3d_weight * l_3d
                     last_loss_3d = l_3d.item()
                     step_metrics["loss_3d"] = last_loss_3d
                     step_metrics["acc_3d"] = m_3d["batch_acc"]
@@ -495,8 +498,11 @@ class RadstralContrastiveTrainer:
                     if cfg.ct3d_distill_weight > 0.0:
                         anchor_2d = _encode_video_2d_anchor_nograd(raw_model, vids_norm, cfg.ct3d_distill_slices)
                         l_dist, m_dist = loss_distill(vid_e, anchor_2d)
-                        total_loss = total_loss + cfg.ct3d_distill_weight * l_dist
+                        loss_3d_block = loss_3d_block + cfg.ct3d_distill_weight * l_dist
                         step_metrics.update(m_dist)
+
+                    accum_loss_val += loss_3d_block.item() / grad_accum
+                    (loss_3d_block / grad_accum).backward()
 
                     if it_delta_3d is not None:
                         bd3 = next(it_delta_3d)
@@ -524,12 +530,11 @@ class RadstralContrastiveTrainer:
                             raw_model.logit_scale,
                             all_gather_objects_flat(dk3),
                         )
-                        total_loss = total_loss + cfg.ct3d_delta_weight * l_d3
+                        w_d3 = cfg.ct3d_delta_weight * l_d3
+                        accum_loss_val += w_d3.item() / grad_accum
+                        (w_d3 / grad_accum).backward()
                         step_metrics["loss_delta_3d"] = l_d3.item()
                         step_metrics["delta3d_dir_acc"] = m_d3["delta_dir_acc"]
-
-                accum_loss_val += total_loss.item() / grad_accum
-                (total_loss / grad_accum).backward()
 
             sync_gradients(model)
             if max_grad_norm > 0.0:

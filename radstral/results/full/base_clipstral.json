@@ -71,7 +71,7 @@
     "delta_txt_antisym_acc_overall": 0.5183333158493042,
     "delta_txt_antisym_acc_sick_vs_sick": 0.5433333516120911,
     "cir_clinical_exact_set_hit5": 0.105,
-    "cir_added_finding_prec5": NaN
+    "cir_added_finding_prec5": 0.09333333333333334
   },
   "rocov2": {
     "i2t_r1": 0.1860000044107437,
@@ -212,5 +212,5 @@
     "mean_r10": 0.992000013589859,
     "n_eval": 500
   },
-  "elapsed_sec": 180.86
+  "elapsed_sec": 156.59
 }

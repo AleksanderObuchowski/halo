@@ -1,0 +1,135 @@
+{
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "points": [
+    {
+      "label": "NIH14 Zero-Shot Macro AUROC",
+      "baseline": 0.5955,
+      "baseline_std": 0.0,
+      "value": 0.7569,
+      "value_std": 0.0
+    },
+    {
+      "label": "NIH14 Sick-vs-Sick Macro AUROC",
+      "baseline": 0.5721,
+      "baseline_std": 0.0,
+      "value": 0.7301,
+      "value_std": 0.0
+    },
+    {
+      "label": "NIH14 Linear Probe Macro AUROC",
+      "baseline": 0.6826,
+      "baseline_std": 0.0,
+      "value": 0.7944,
+      "value_std": 0.0
+    },
+    {
+      "label": "RadDelta-2D Direction Accuracy",
+      "baseline": 0.5883,
+      "baseline_std": 0.0,
+      "value": 0.7917,
+      "value_std": 0.0
+    },
+    {
+      "label": "RadDelta-2D Sick-vs-Sick Dir Acc",
+      "baseline": 0.5967,
+      "baseline_std": 0.0,
+      "value": 0.7833,
+      "value_std": 0.0
+    },
+    {
+      "label": "RadDelta-2D Text Antisymmetry",
+      "baseline": 0.5183,
+      "baseline_std": 0.0,
+      "value": 0.7933,
+      "value_std": 0.0
+    },
+    {
+      "label": "RadDelta-2D CIR@5 Clinical Exact Hit",
+      "baseline": 0.105,
+      "baseline_std": 0.0,
+      "value": 0.2633,
+      "value_std": 0.0
+    },
+    {
+      "label": "RadDelta-2D CIR Added-Finding P@5",
+      "baseline": 0.0933,
+      "baseline_std": 0.0,
+      "value": 0.283,
+      "value_std": 0.0
+    },
+    {
+      "label": "ROCOv2 Multi-Modality R@1",
+      "baseline": 0.1915,
+      "baseline_std": 0.0,
+      "value": 0.3955,
+      "value_std": 0.0
+    },
+    {
+      "label": "ROCOv2 Multi-Modality R@5",
+      "baseline": 0.409,
+      "baseline_std": 0.0,
+      "value": 0.679,
+      "value_std": 0.0
+    },
+    {
+      "label": "ReXGradient-160K Zero-Shot AUROC (gated)",
+      "baseline": 0.6166,
+      "baseline_std": 0.0,
+      "value": 0.8448,
+      "value_std": 0.0
+    },
+    {
+      "label": "ReXGradient-160K Report Retrieval R@1 (gated)",
+      "baseline": 0.003,
+      "baseline_std": 0.0,
+      "value": 0.051,
+      "value_std": 0.0
+    },
+    {
+      "label": "ReXGradient-160K Report Retrieval R@5 (gated)",
+      "baseline": 0.0093,
+      "baseline_std": 0.0,
+      "value": 0.1693,
+      "value_std": 0.0
+    },
+    {
+      "label": "CT-RATE 3D Video-RoPE Macro AUROC (gated)",
+      "baseline": 0.6198,
+      "baseline_std": 0.0,
+      "value": 0.9026,
+      "value_std": 0.0
+    },
+    {
+      "label": "CT-RATE 3D RadDelta Direction Acc (gated)",
+      "baseline": 0.5233,
+      "baseline_std": 0.0,
+      "value": 0.76,
+      "value_std": 0.0
+    },
+    {
+      "label": "CT-RATE 2D Slice-Mean Macro AUROC (gated)",
+      "baseline": 0.7087,
+      "baseline_std": 0.0,
+      "value": 0.8824,
+      "value_std": 0.0
+    },
+    {
+      "label": "Flickr8k Non-Regression R@1",
+      "baseline": 0.842,
+      "baseline_std": 0.0,
+      "value": 0.83,
+      "value_std": 0.0
+    },
+    {
+      "label": "Flickr8k Non-Regression R@5",
+      "baseline": 0.981,
+      "baseline_std": 0.0,
+      "value": 0.971,
+      "value_std": 0.0
+    }
+  ]
+}

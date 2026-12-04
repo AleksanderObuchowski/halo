@@ -3,6 +3,8 @@
 
 import argparse
 import json
+import logging
+import os
 import random
 import re
 import tempfile
@@ -22,8 +24,8 @@ from huggingface_hub.utils import build_hf_headers
 from PIL import Image, ImageOps
 from tqdm import tqdm
 
-ROOT = Path(__file__).resolve().parents[1]
-POOL = Path("/ai/projects/neuroai/test/omni/data/pool")
+ROOT = Path(__file__).resolve().parents[2]
+POOL = Path(os.environ.get("RADSTRAL_SUPPLEMENTARY_POOL", str(ROOT / "data" / "supplementary_pool")))
 NIH = "timm/nih-chest-xray-14"
 ROCO = "eltorio/ROCOv2-radiology"
 REVISIONS = {
@@ -594,7 +596,16 @@ def local_record(source, rows):
 
 
 def local_candidates(source):
-    rows = read_jsonl(POOL / f"{source}.jsonl")
+    src_jsonl = POOL / f"{source}.jsonl"
+    if not src_jsonl.exists():
+        logging.getLogger(__name__).info(
+            "[info] Optional supplementary source %r not found at %s; "
+            "skipping (set RADSTRAL_SUPPLEMENTARY_POOL or use AleksanderObuchowski/Radstral-Train-Public).",
+            source,
+            src_jsonl,
+        )
+        return []
+    rows = read_jsonl(src_jsonl)
     held_groups = {row["group"] for row in rows if row["split"] != "train"}
     held_paths = {path for row in rows if row["split"] != "train" for path in row["images"]}
     annotations = defaultdict(list)

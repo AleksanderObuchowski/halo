@@ -1,6 +1,6 @@
 {
-  "model_name": "/ai/projects/neuroai/radstral/runs/full/soups/soup_3way_20_40_40",
-  "model": "/ai/projects/neuroai/radstral/runs/full/soups/soup_3way_20_40_40",
+  "model_name": "soup_3way_20_40_40",
+  "model": "soup_3way_20_40_40",
   "wise_alpha": null,
   "image_size": 448,
   "seed": 42,

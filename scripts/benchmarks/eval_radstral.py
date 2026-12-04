@@ -19,6 +19,7 @@ Example (zero-token judge rerun on base vs fine-tuned model):
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import logging
 import os
@@ -29,20 +30,18 @@ from typing import Any
 
 import numpy as np
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 from huggingface_hub import snapshot_download
 from PIL import Image
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
+from transformers import AutoImageProcessor, AutoModel, AutoTokenizer
 
-from halo.trainers.multimodal_embedding.clipstral import (
-    CLIPSTRAL_REPO,
-    apply_wise_ft_inplace,
-    configure_processor_image_size,
-    load_clipstral,
-    normalize_video_uint8_to_clipstral,
-)
+CLIPSTRAL_REPO = "mistralai/Mistral-Multimodal-Embed-1B"
+CLIPSTRAL_MEAN = (0.48145466, 0.4578275, 0.40821073)
+CLIPSTRAL_STD = (0.26862954, 0.26130258, 0.27577711)
 
 try:
     import trackio as _trackio
@@ -50,6 +49,72 @@ except ImportError:
     _trackio = None
 
 logger = logging.getLogger(__name__)
+
+
+def load_clipstral(
+    repo_or_path: str = CLIPSTRAL_REPO,
+    *,
+    tokenizer_source: str | None = None,
+    device: str | torch.device = "cuda",
+    fp32_master_weights: bool = False,
+    trust_remote_code: bool = True,
+) -> tuple[nn.Module, Any, Any]:
+    """Self-contained Clipstral loader compatible with unmodified Halo base_commit."""
+    local_only = os.environ.get("HF_HUB_OFFLINE") == "1"
+    dtype = torch.float32 if fp32_master_weights else torch.bfloat16
+    model = AutoModel.from_pretrained(
+        repo_or_path,
+        trust_remote_code=trust_remote_code,
+        dtype=dtype,
+        local_files_only=local_only,
+    )
+    src = tokenizer_source or repo_or_path
+    tokenizer = AutoTokenizer.from_pretrained(src, trust_remote_code=trust_remote_code, local_files_only=local_only)
+    processor = AutoImageProcessor.from_pretrained(
+        src, trust_remote_code=trust_remote_code, local_files_only=local_only
+    )
+    if getattr(processor, "use_cv2_resize", False) and importlib.util.find_spec("cv2") is None:
+        processor.use_cv2_resize = False
+        logger.warning("OpenCV (cv2) not installed; falling back to torchvision bicubic resize for image processor.")
+    return model.to(device), tokenizer, processor
+
+
+def configure_processor_image_size(processor: Any, image_size: int) -> None:
+    current = getattr(processor, "size", None)
+    if isinstance(current, dict):
+        if "longest_edge" in current:
+            processor.size = {**current, "longest_edge": image_size}
+        elif "shortest_edge" in current:
+            processor.size = {**current, "shortest_edge": image_size}
+        elif "height" in current and "width" in current:
+            processor.size = {**current, "height": image_size, "width": image_size}
+        else:
+            processor.size = image_size
+    else:
+        processor.size = image_size
+
+
+def normalize_video_uint8_to_clipstral(frames_u8: torch.Tensor) -> torch.Tensor:
+    x = frames_u8.float() / 255.0 if frames_u8.dtype == torch.uint8 else frames_u8.float()
+    if x.ndim == 4:
+        mean = torch.tensor(CLIPSTRAL_MEAN, device=x.device, dtype=x.dtype).view(1, 3, 1, 1)
+        std = torch.tensor(CLIPSTRAL_STD, device=x.device, dtype=x.dtype).view(1, 3, 1, 1)
+    elif x.ndim == 5:
+        mean = torch.tensor(CLIPSTRAL_MEAN, device=x.device, dtype=x.dtype).view(1, 1, 3, 1, 1)
+        std = torch.tensor(CLIPSTRAL_STD, device=x.device, dtype=x.dtype).view(1, 1, 3, 1, 1)
+    else:
+        raise ValueError(f"Expected 4D or 5D video tensor, got shape {tuple(x.shape)}")
+    return (x - mean) / std
+
+
+@torch.no_grad()
+def apply_wise_ft_inplace(model: nn.Module, base_state_dict: dict[str, torch.Tensor], alpha: float) -> None:
+    for name, param in model.named_parameters():
+        if name in base_state_dict:
+            base_t = base_state_dict[name].to(device=param.device, dtype=torch.float32)
+            blended = (1.0 - alpha) * base_t + alpha * param.data.float()
+            param.data.copy_(blended.to(param.dtype))
+
 
 NIH14_CLASSES = [
     "Atelectasis",
@@ -264,14 +329,13 @@ class ClipstralEvaluator:
     ) -> None:
         self.device = torch.device(device)
         self.image_size = image_size
-        self.name = model_name_or_path if wise_alpha is None else f"{model_name_or_path} (WiSE-{wise_alpha:.2f})"
+        display_name = Path(model_name_or_path).name if Path(model_name_or_path).is_absolute() else model_name_or_path
+        self.name = display_name if wise_alpha is None else f"{display_name} (WiSE-{wise_alpha:.2f})"
         self.model, self.tokenizer, self.processor = load_clipstral(
             model_name_or_path,
             tokenizer_source=base_repo,
             device=self.device,
-            gradient_checkpointing=False,
             fp32_master_weights=False,
-            attn_implementation="sdpa",
             trust_remote_code=True,
         )
         if wise_alpha is not None and model_name_or_path != base_repo:
@@ -279,9 +343,7 @@ class ClipstralEvaluator:
                 base_repo,
                 tokenizer_source=base_repo,
                 device="cpu",
-                gradient_checkpointing=False,
                 fp32_master_weights=False,
-                attn_implementation="sdpa",
                 trust_remote_code=True,
             )
             apply_wise_ft_inplace(self.model, base_model.state_dict(), alpha=wise_alpha)
@@ -655,9 +717,9 @@ def main() -> None:
     parser.add_argument("--wise_alpha", type=float, default=None)
     parser.add_argument("--image_size", type=int, default=448)
     parser.add_argument("--hf_eval_repo", type=str, default=None)
-    parser.add_argument("--data_2d", type=str, default="../data/full_2d")
-    parser.add_argument("--data_3d", type=str, default="../data/full_3d_ct")
-    parser.add_argument("--data_general", type=str, default="../data/eval_general")
+    parser.add_argument("--data_2d", type=str, default="data/full_2d")
+    parser.add_argument("--data_3d", type=str, default="data/full_3d_ct")
+    parser.add_argument("--data_general", type=str, default="data/eval_general")
     parser.add_argument("--skip_3d", action="store_true")
     parser.add_argument("--skip_general", action="store_true")
     parser.add_argument("--ct_mode", choices=["3d", "2d_mean", "both"], default="both")
@@ -684,9 +746,10 @@ def main() -> None:
         wise_alpha=args.wise_alpha,
     )
 
+    model_label = Path(args.model).name if Path(args.model).is_absolute() else args.model
     results: dict[str, Any] = {
         "model_name": evaluator.name,
-        "model": args.model,
+        "model": model_label,
         "wise_alpha": args.wise_alpha,
         "image_size": args.image_size,
         "seed": args.seed,
@@ -706,6 +769,19 @@ def main() -> None:
         results["ct_rate_3d"] = {m: eval_ct_rate_3d(evaluator, d3, mode=m) for m in modes}
     if not args.skip_general and dg is not None and (dg / "eval_flickr8k.jsonl").exists():
         results["general_flickr8k"] = eval_retrieval_jsonl(evaluator, dg, "eval_flickr8k.jsonl")
+
+    ran_suites = [
+        k for k in ("nih14", "raddelta_2d", "rocov2", "rexgradient", "ct_rate_3d", "general_flickr8k") if k in results
+    ]
+    if args.hf_eval_repo:
+        expected = ["nih14", "raddelta_2d", "rocov2"]
+        if not args.skip_general:
+            expected.append("general_flickr8k")
+        missing = [k for k in expected if k not in results]
+        if missing:
+            raise RuntimeError(f"HF eval repo {args.hf_eval_repo!r} missing expected benchmark suites: {missing}")
+    elif not ran_suites:
+        raise RuntimeError(f"No evaluation datasets found (checked data_2d={d2}, data_3d={d3}, data_general={dg}).")
 
     results["elapsed_sec"] = round(time.time() - t0, 2)
     out_path = Path(args.output)

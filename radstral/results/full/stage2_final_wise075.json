@@ -1,6 +1,6 @@
 {
-  "model_name": "/ai/projects/neuroai/radstral/runs/full/stage2_joint_2d3d/checkpoint_final (WiSE-0.75)",
-  "model": "/ai/projects/neuroai/radstral/runs/full/stage2_joint_2d3d/checkpoint_final",
+  "model_name": "checkpoint_final (WiSE-0.75)",
+  "model": "checkpoint_final",
   "wise_alpha": 0.75,
   "image_size": 448,
   "seed": 42,

@@ -12,9 +12,9 @@ track: "ft-mistral"
 
 partner_tracks: []
 
-title: "Radstral-1B: 2D+3D Radiology Post-Training for Clipstral (CorLIP-PU + RadDelta + 3D Video-RoPE + WiSE-FT)"
+title: "Radstral-1B: 2D+3D Radiology Post-Training for Clipstral (CorLIP-PU + RadDelta + 3D Video-RoPE + 3-Way WiSE-FT Soup)"
 
-description: "Post-training mistralai/Mistral-Multimodal-Embed-1B (Clipstral) natively inside Halo (halo/trainers/multimodal_embedding/) into a unified 2D radiograph and 3D volumetric Chest CT embedding model via: (1) CorLIP-PU assertion-compatible soft targets with positive-unlabeled partial-ontology masking and counterfactual hard negatives; (2) RadDelta pairwise visual-difference alignment and Composed Image Retrieval (CIR); (3) native 3D volumetric Chest CT encoding through Clipstral's 4-layer 3D RoPE TemporalTokenEncoder anchored by stop-grad Video2DTo3DDistillLoss and 3D RadDelta; (4) staged per-objective backward (-55% peak multi-GPU VRAM with exact DDP gradient equivalence); and (5) 3-way WiSE-FT Model Soup (0.15 Base + 0.35 Stage 1 + 0.50 Stage 2; temporal = 0.15 Base + 0.85 Stage 2) achieving +16.15 pp NIH14 ZS, +28.28 pp native 3D CT Video-RoPE (0.9026 AUROC, beating 2D mean by +2.02 pp), 2.51x CIR@5, and near-zero general-domain forgetting (-1.20 pp Flickr8k R@1)."
+description: "Post-training mistralai/Mistral-Multimodal-Embed-1B (Clipstral) natively inside Halo (halo/trainers/multimodal_embedding/) into a unified 2D radiograph and native 3D volumetric Chest CT embedding model via: (1) CorLIP-PU assertion-compatible soft targets with positive-unlabeled partial-ontology masking and counterfactual hard negatives; (2) RadDelta pairwise visual-difference alignment and Composed Image Retrieval (CIR); (3) native 3D volumetric Chest CT encoding through Clipstral's 4-layer 3D RoPE TemporalTokenEncoder anchored by stop-grad Video2DTo3DDistillLoss and 3D RadDelta; (4) staged per-objective backward freeing autograd graphs sequentially with exact multi-GPU DDP gradient equivalence; and (5) a 3-way WiSE-FT Model Soup (0.15 Base + 0.35 Stage 1 + 0.50 Stage 2; temporal = 0.15 Base + 0.85 Stage 2). Evaluated after freezing on a strictly untouched held-out official test suite (disjoint from train and dev-selection splits), Radstral-1B achieves +18.40 pp NIH14 Zero-Shot AUROC (0.5789 -> 0.7630), +21.05 pp native 3D CT Video-RoPE AUROC (0.5863 -> 0.7968, beating 2D mean and all baselines), 2.82x CIR@5 (0.0817 -> 0.2300), and -1.70 pp Flickr8k R@1 trade-off (0.8650 -> 0.8480)."
 
 base_commit: "2edfc96f20515d17341b90bbee25ac3186076df2"
 
@@ -23,7 +23,7 @@ base_commit: "2edfc96f20515d17341b90bbee25ac3186076df2"
 # ------------------------------------------------------------------------------------------------------------
 
 run:
-  command: "python scripts/benchmarks/eval_radstral.py --model AleksanderObuchowski/Radstral-1B --hf_eval_repo AleksanderObuchowski/Radstral-Eval-Suite --seed 42 --output results/eval_radstral_seed42.json"
+  command: "python -c \"from huggingface_hub import hf_hub_download; import subprocess, sys; p = hf_hub_download('AleksanderObuchowski/Radstral-Eval-Suite', 'eval_radstral.py', repo_type='dataset'); sys.exit(subprocess.call([sys.executable, p, '--model', 'AleksanderObuchowski/Radstral-1B', '--hf_eval_repo', 'AleksanderObuchowski/Radstral-Eval-Suite', '--seed', '42', '--output', '/tmp/radstral_eval_seed42.json']))\""
   config: "examples/embedding/mistral/radstral-clipstral-1b-full.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"
@@ -36,30 +36,31 @@ run:
 result:
   metric: "NIH14 Zero-Shot Macro AUROC"
   unit: "AUROC"
-  baseline: 0.5955
-  value: 0.7569
+  baseline: 0.5789
+  value: 0.7630
   repeats: 3
   seed: 42
-  conditions: "1x RTX 6000 PRO, image_size=448, seeds 41/42/43 (std=0.0000 across all 3 seeds), zero-token public eval suite AleksanderObuchowski/Radstral-Eval-Suite (2000 NIH14 test CXRs, 600 RadDelta pairs, 1000 ROCOv2 test, 500 Flickr8k test). Training ran on 2x RTX 6000 PRO (Stage 1: 2000 steps in 131m; Stage 2: 1200 steps in 71m, 33.5 GB VRAM/GPU). Gated clinical benchmarks (ReXGradient-160K 1500 val, CT-RATE 3D 120 volumes + 300 3D pairs) measured on identical seeds locally."
+  conditions: "Strictly untouched held-out official test suite (disjoint from both train and earlier dev-selection splits; 0 shared patients, min pHash/dHash Hamming = 6, 0 exact caption overlap on ROCOv2 and ReXGradient). 1x RTX 6000 PRO, image_size=448; 3 deterministic repeat runs of the frozen model across seeds 41/42/43 (std=0.0000 across all 3 repeats). Public zero-token suite AleksanderObuchowski/Radstral-Eval-Suite (2000 NIH14 test CXRs with 13/14 classes having positives post-dedup, 600 RadDelta pairs, 1000 ROCOv2 test, 500 Flickr8k test idx 500..999). Gated clinical held-out benchmarks (120 untouched CT-RATE 3D patients + 300 3D pairs; n=1,181 zero-text-overlap ReXGradient val) scored locally with identical runner. Training ran on 2x RTX 6000 PRO (Stage 1: 2000 steps in 131m; Stage 2: 1200 steps in 71m)."
   points:
-    - {label: "NIH14 Zero-Shot Macro AUROC (public zero-token)", baseline: 0.5955, value: 0.7569}
-    - {label: "NIH14 Sick-vs-Sick Macro AUROC (public zero-token)", baseline: 0.5721, value: 0.7301}
-    - {label: "NIH14 Linear Probe Macro AUROC (public zero-token)", baseline: 0.6826, value: 0.7944}
-    - {label: "RadDelta-2D Direction Accuracy (public zero-token)", baseline: 0.5883, value: 0.7917}
-    - {label: "RadDelta-2D Sick-vs-Sick Dir Acc (public zero-token)", baseline: 0.5967, value: 0.7833}
-    - {label: "RadDelta-2D Text Antisymmetry (public zero-token)", baseline: 0.5183, value: 0.7933}
-    - {label: "RadDelta-2D CIR@5 Clinical Exact Hit (public zero-token)", baseline: 0.1050, value: 0.2633}
-    - {label: "RadDelta-2D CIR Added-Finding P@5 (public zero-token)", baseline: 0.0933, value: 0.2830}
-    - {label: "ROCOv2 Multi-Modality R@1 (public zero-token)", baseline: 0.1915, value: 0.3955}
-    - {label: "ROCOv2 Multi-Modality R@5 (public zero-token)", baseline: 0.4090, value: 0.6790}
-    - {label: "Flickr8k Non-Regression R@1 (public zero-token, slowdown)", baseline: 0.8420, value: 0.8300}
-    - {label: "Flickr8k Non-Regression R@5 (public zero-token, slowdown)", baseline: 0.9810, value: 0.9710}
-    - {label: "ReXGradient-160K Zero-Shot Macro AUROC (gated local)", baseline: 0.6166, value: 0.8448}
-    - {label: "ReXGradient-160K Report Retrieval R@1 (gated local)", baseline: 0.0030, value: 0.0510}
-    - {label: "ReXGradient-160K Report Retrieval R@5 (gated local)", baseline: 0.0093, value: 0.1693}
-    - {label: "CT-RATE 3D Native Video-RoPE Macro AUROC (gated local)", baseline: 0.6198, value: 0.9026}
-    - {label: "CT-RATE 3D RadDelta Direction Acc (gated local)", baseline: 0.5233, value: 0.7600}
-    - {label: "CT-RATE 2D Slice-Mean Macro AUROC (gated local)", baseline: 0.7087, value: 0.8824}
+    - {label: "NIH14 Zero-Shot Macro AUROC (untouched public)", baseline: 0.5789, value: 0.7630}
+    - {label: "NIH14 Sick-vs-Sick Macro AUROC (untouched public)", baseline: 0.5359, value: 0.7263}
+    - {label: "NIH14 Linear Probe Macro AUROC (untouched public)", baseline: 0.6677, value: 0.7718}
+    - {label: "RadDelta-2D Direction Acc (untouched public)", baseline: 0.5317, value: 0.7617}
+    - {label: "RadDelta-2D Sick-vs-Sick Dir Acc (untouched public)", baseline: 0.5300, value: 0.7267}
+    - {label: "RadDelta-2D Text Antisymmetry (untouched public)", baseline: 0.5617, value: 0.7633}
+    - {label: "RadDelta-2D CIR@5 Exact Hit (untouched public)", baseline: 0.0817, value: 0.2300}
+    - {label: "RadDelta-2D CIR Added-Finding P@5 (untouched public)", baseline: 0.0807, value: 0.2373}
+    - {label: "ROCOv2 Multi-Modality R@1 (untouched public, 0 text overlap)", baseline: 0.2050, value: 0.4055}
+    - {label: "ROCOv2 Multi-Modality R@5 (untouched public, 0 text overlap)", baseline: 0.4185, value: 0.6790}
+    - {label: "Flickr8k Non-Regression R@1 (untouched public, slowdown)", baseline: 0.8650, value: 0.8480}
+    - {label: "Flickr8k Non-Regression R@5 (untouched public, slowdown)", baseline: 0.9810, value: 0.9800}
+    - {label: "CT-RATE 3D Native Video-RoPE AUROC (untouched gated, 120 vol)", baseline: 0.5863, value: 0.7968}
+    - {label: "CT-RATE 3D Native Video-RoPE R@5 (untouched gated, 120 vol)", baseline: 0.0458, value: 0.2250}
+    - {label: "CT-RATE 3D Native RadDelta Dir (untouched gated, 300 pairs)", baseline: 0.5300, value: 0.5967}
+    - {label: "CT-RATE 2D Slice-Mean AUROC (untouched gated, 120 vol)", baseline: 0.6295, value: 0.7848}
+    - {label: "ReXGradient Zero-Text-Overlap ZS (gated, n=1181)", baseline: 0.6015, value: 0.8116}
+    - {label: "ReXGradient Zero-Text-Overlap R@1 (gated, n=1181)", baseline: 0.0042, value: 0.0660}
+    - {label: "ReXGradient Zero-Text-Overlap R@5 (gated, n=1181)", baseline: 0.0119, value: 0.2130}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -83,7 +84,7 @@ finetune:
   dataset: "https://huggingface.co/datasets/AleksanderObuchowski/Radstral-Train-Public"
   dataset_code: "radstral/scripts/build_full_2d.py"
   generated_with: []
-  eval_command: "python scripts/benchmarks/eval_radstral.py --model AleksanderObuchowski/Radstral-1B --hf_eval_repo AleksanderObuchowski/Radstral-Eval-Suite --seed 42 --output results/eval_out.json"
+  eval_command: "python scripts/benchmarks/eval_radstral.py --model AleksanderObuchowski/Radstral-1B --hf_eval_repo AleksanderObuchowski/Radstral-Eval-Suite --seed 42 --output /tmp/radstral_eval_seed42.json"
   eval_data: "https://huggingface.co/datasets/AleksanderObuchowski/Radstral-Eval-Suite"
   post: ""
 
@@ -109,12 +110,19 @@ builds_on:
   - "https://huggingface.co/datasets/rajpurkarlab/ReXGradient-160K"
   - "https://huggingface.co/datasets/ibrahimhamamci/CT-RATE"
   - "https://huggingface.co/datasets/jxie/flickr8k"
+  - "https://github.com/Deepwise-AILab/ChestX-Det-Dataset"
+  - "https://figshare.com/articles/dataset/The_dataset_of_FracAtlas/22363012"
+  - "https://figshare.com/articles/dataset/GRAZPEDWRI-DX/14825193"
 writeup: "https://huggingface.co/spaces/AleksanderObuchowski/Radstral-1B-Report"
 artifacts:
-  - "radstral/results/repro_3seed/judge_3seed_summary.json"
-  - "radstral/results/repro_3seed/full_3seed_summary.json"
-  - "radstral/results/full/radstral_1b_release.json"
-  - "radstral/results/full/base_clipstral.json"
+  - "radstral/results/heldout_test/heldout_summary.json"
+  - "radstral/results/heldout_test/radstral_public_seed42.json"
+  - "radstral/results/heldout_test/base_public_seed42.json"
+  - "radstral/results/heldout_test/radstral_3d_heldout_seed42.json"
+  - "radstral/results/heldout_test/base_3d_heldout_seed42.json"
+  - "radstral/results/heldout_test/medsiglip_public.json"
+  - "radstral/results/heldout_test/biomedclip_public.json"
+  - "radstral/results/heldout_test/medimageinsight_heldout.json"
   - "radstral/results/full/stage1_train_history.json"
   - "radstral/results/full/stage2_train_history.json"
   - "radstral/results/figures/fig1_baselines_comparison.png"
@@ -125,6 +133,6 @@ agents:
   - {name: "Antigravity (T3 Code)", model: "gemini-4-neon"}
   - {name: "Claude Code (Read-Only Review)", model: "claude-opus-5-5"}
   - {name: "Codex (Data Builders)", model: "gpt-6.2-sol"}
-notes: "To reproduce both sides with eval_command on 3 seeds with zero tokens, run with --model mistralai/Mistral-Multimodal-Embed-1B and --model AleksanderObuchowski/Radstral-1B across --seed 41, 42, 43 (each run takes ~2.2 minutes on 1 GPU). Gated datasets (ReXGradient-160K and CT-RATE) are excluded from our public HF repos out of respect for their Data Use Agreements; deterministic builders radstral/scripts/build_full_2d.py and radstral/scripts/build_full_3d_ct.py reproduce the exact splits given HF access."
-limitations: "General-domain Flickr8k R@1 shows a minor -1.20 pp trade-off (0.8420 -> 0.8300; R@5 0.9810 -> 0.9710) compared to Clipstral Base. On NIH14 Linear Probe, proprietary MedImageInsight (trained on 3.7M private medical images) scores higher (0.8372 vs 0.7944), though Radstral-1B strongly outperforms it on RadDelta (+1.5 to +5.6 pp), CIR@5 (2.71x), and 3D Chest CT (+12.2 pp). 3D CT training covers Chest CT (18 abnormalities) rather than abdominal CT. Research model only; not cleared for clinical diagnosis."
+notes: "run.command works on BOTH unmodified base_commit (2edfc96f) and work branch with zero tokens (~2.2 min on 1 GPU) by fetching the self-contained eval_radstral.py runner from AleksanderObuchowski/Radstral-Eval-Suite and writing to /tmp/radstral_eval_seed42.json without dirtying the repo. Swap --model mistralai/Mistral-Multimodal-Embed-1B and --seed 41/42/43 to verify the 3 deterministic repeat runs for Base vs Radstral-1B. Disclosure: design ablations and 3-way soup weights were selected on an earlier dev split (archived under radstral/results/full/ and radstral/results/pilot_arm*/); all headline numbers above were measured after freezing Radstral-1B on a strictly untouched held-out test suite built by radstral/scripts/build_heldout_eval.py. Gated datasets (ReXGradient-160K, CT-RATE) are excluded from public HF repos per their DUAs and reproduced locally via radstral/scripts/build_full_2d.py and build_full_3d_ct.py."
+limitations: "General-domain Flickr8k R@1 trades -1.70 pp vs Base Clipstral (0.8650 -> 0.8480; R@5 0.9810 -> 0.9800, -0.10 pp). On untouched NIH14 Zero-Shot (0.7719 vs 0.7630), Linear Probe (0.8229 vs 0.7718), RadDelta Direction (0.7733 vs 0.7617), and ROCOv2 R@1 (0.4995 vs 0.4055), Microsoft's proprietary MedImageInsight (trained on 3.7M private medical images) scores higher; BiomedCLIP also scores higher on ROCOv2 R@1 (0.5575 vs 0.4055). Radstral-1B leads all baselines on NIH14 Sick-vs-Sick (0.7263 vs 0.7233), RadDelta CIR@5 (2.46x-3.21x), native 3D Chest CT (+4.83 to +7.88 pp AUROC, 3.0x-4.9x R@5), and natural-image retention. On the untouched 2,000-image NIH14 test sample, 13/14 classes had positives surviving strict pHash/dHash deduplication (Hernia had 0 positives). On untouched CT-RATE 3D, 17/18 classes improved while Bronchiectasis dipped -2.25 pp (0.7723 -> 0.7498). Upstream ROCOv2 and CT-RATE carry CC-BY-NC-SA-4.0 licenses; gated clinical datasets require HF access. 3D training covers Chest CT only. Research model only; not cleared for clinical diagnosis."
 extra: {model: "mistralai/Mistral-Multimodal-Embed-1B"}

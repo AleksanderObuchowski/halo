@@ -1,6 +1,6 @@
 {
-  "model_name": "/ai/projects/neuroai/radstral/runs/full/stage2_joint_2d3d/checkpoint-800",
-  "model": "/ai/projects/neuroai/radstral/runs/full/stage2_joint_2d3d/checkpoint-800",
+  "model_name": "checkpoint-800",
+  "model": "checkpoint-800",
   "wise_alpha": null,
   "image_size": 448,
   "seed": 42,

@@ -3,13 +3,13 @@
 
 # --- Model ---
 model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
-init_checkpoint: checkpoints/radstral-clipstral-1b-stage1-2d/checkpoint_final
+init_checkpoint: checkpoints/radstral-clipstral-1b-2d/checkpoint_final
 trust_remote_code: true
 attn_implementation: sdpa
 
 # --- Data ---
-data_2d_dir: ../data/full_2d
-data_3d_dir: ../data/full_3d_ct
+data_2d_dir: data/full_2d
+data_3d_dir: data/full_3d_ct
 
 # --- Training ---
 output_dir: checkpoints/radstral-clipstral-1b-full

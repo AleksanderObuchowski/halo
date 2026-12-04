@@ -1,6 +1,6 @@
 {
-  "model_name": "/ai/projects/neuroai/radstral/runs/radstral_1b_release",
-  "model": "/ai/projects/neuroai/radstral/runs/radstral_1b_release",
+  "model_name": "radstral_1b_release",
+  "model": "radstral_1b_release",
   "wise_alpha": null,
   "image_size": 448,
   "seed": 41,

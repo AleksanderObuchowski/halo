@@ -28,7 +28,7 @@ from tqdm import tqdm
 
 REPO = "ibrahimhamamci/CT-RATE"
 REVISION = "7d13bc33e987314ed0fbf285ae324fbcab6c99b3"
-OUTPUT = Path(__file__).resolve().parents[1] / "data" / "pilot_3d_ct"
+OUTPUT = Path(__file__).resolve().parents[2] / "data" / "pilot_3d_ct"
 SEED = 20261203
 DISK_LIMIT = 15_000_000_000
 SHAPE = (16, 3, 336, 336)

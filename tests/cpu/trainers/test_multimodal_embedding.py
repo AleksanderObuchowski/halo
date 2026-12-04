@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
@@ -19,7 +20,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _load_module(name: str, rel_path: str):
@@ -231,7 +232,7 @@ class TestMultimodalDatasetsAndClipstralUtils(unittest.TestCase):
 
     def test_recipes_parse_as_yaml(self) -> None:
         for rel in (
-            "examples/embedding/mistral/radstral-clipstral-1b-stage1-2d.yaml",
+            "examples/embedding/mistral/radstral-clipstral-1b-2d.yaml",
             "examples/embedding/mistral/radstral-clipstral-1b-full.yaml",
         ):
             text = (REPO_ROOT / rel).read_text(encoding="utf-8")
@@ -241,4 +242,4 @@ class TestMultimodalDatasetsAndClipstralUtils(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    raise SystemExit(pytest.main([__file__, "-v"]))

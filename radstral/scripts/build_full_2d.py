@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Build the Phase 2 2D dataset on CPU and verify before publishing."""
+"""Build the full 2D dataset on CPU into data/full_2d and verify zero train/eval overlap.
+
+Build order from a clean checkout:
+  1. python radstral/scripts/build_pilot_2d.py   # builds data/pilot_2d (NIH14 + ROCOv2; optional ChestX-Det/GRAZPEDWRI/FracAtlas via RADSTRAL_SUPPLEMENTARY_POOL)
+  2. python radstral/scripts/build_full_2d.py    # builds data/full_2d (adds ReXGradient-160K if HF_TOKEN has access, expands NIH14/ROCOv2 + 60k RadDelta pairs)
+Public 2D training images (including ChestX-Det, GRAZPEDWRI-DX, FracAtlas) are also directly downloadable from
+https://huggingface.co/datasets/AleksanderObuchowski/Radstral-Train-Public.
+"""
 
 import os
 

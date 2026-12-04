@@ -1,0 +1,250 @@
+{
+  "description": "Strictly untouched held-out official test evaluation of frozen Radstral-1B vs Clipstral Base and external baselines (disjoint from both train and dev-selection splits).",
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "avg_elapsed_sec_base_public": 84.48,
+  "avg_elapsed_sec_radstral_public": 123.65,
+  "per_pathology_wins": {
+    "nih14": [
+      13,
+      13
+    ],
+    "ct_rate_3d": [
+      17,
+      18
+    ]
+  },
+  "points": [
+    {
+      "label": "NIH14 Zero-Shot Macro AUROC",
+      "kind": "2d",
+      "baseline": 0.578934,
+      "baseline_std": 0.0,
+      "value": 0.762971,
+      "value_std": 0.0,
+      "delta": 0.184037,
+      "medsiglip": 0.709844,
+      "biomedclip": 0.65887,
+      "medimageinsight": 0.771924
+    },
+    {
+      "label": "NIH14 Sick-vs-Sick Macro AUROC",
+      "kind": "2d",
+      "baseline": 0.535891,
+      "baseline_std": 0.0,
+      "value": 0.72628,
+      "value_std": 0.0,
+      "delta": 0.190389,
+      "medsiglip": 0.65558,
+      "biomedclip": 0.601868,
+      "medimageinsight": 0.723274
+    },
+    {
+      "label": "NIH14 Linear Probe Macro AUROC",
+      "kind": "2d",
+      "baseline": 0.667672,
+      "baseline_std": 0.0,
+      "value": 0.771837,
+      "value_std": 0.0,
+      "delta": 0.104165,
+      "medsiglip": 0.766443,
+      "biomedclip": 0.708851,
+      "medimageinsight": 0.822926
+    },
+    {
+      "label": "RadDelta-2D Direction Acc",
+      "kind": "2d",
+      "baseline": 0.531667,
+      "baseline_std": 0.0,
+      "value": 0.761667,
+      "value_std": 0.0,
+      "delta": 0.23,
+      "medsiglip": 0.711667,
+      "biomedclip": 0.571667,
+      "medimageinsight": 0.773333
+    },
+    {
+      "label": "RadDelta-2D Sick-vs-Sick Dir Acc",
+      "kind": "2d",
+      "baseline": 0.53,
+      "baseline_std": 0.0,
+      "value": 0.726667,
+      "value_std": 0.0,
+      "delta": 0.196667,
+      "medsiglip": 0.72,
+      "biomedclip": 0.566667,
+      "medimageinsight": 0.74
+    },
+    {
+      "label": "RadDelta-2D Text Antisymmetry",
+      "kind": "2d",
+      "baseline": 0.561667,
+      "baseline_std": 0.0,
+      "value": 0.763333,
+      "value_std": 0.0,
+      "delta": 0.201667,
+      "medsiglip": 0.676667,
+      "biomedclip": 0.626667,
+      "medimageinsight": 0.775
+    },
+    {
+      "label": "RadDelta-2D CIR@5 Exact Hit",
+      "kind": "2d",
+      "baseline": 0.081667,
+      "baseline_std": 0.0,
+      "value": 0.23,
+      "value_std": 0.0,
+      "delta": 0.148333,
+      "medsiglip": 0.093333,
+      "biomedclip": 0.071667,
+      "medimageinsight": 0.088333
+    },
+    {
+      "label": "RadDelta-2D CIR Added-Finding P@5",
+      "kind": "2d",
+      "baseline": 0.080667,
+      "baseline_std": 0.0,
+      "value": 0.237333,
+      "value_std": 0.0,
+      "delta": 0.156667,
+      "medsiglip": 0.108667,
+      "biomedclip": 0.085333,
+      "medimageinsight": 0.092333
+    },
+    {
+      "label": "ROCOv2 Multi-Modality R@1",
+      "kind": "2d",
+      "baseline": 0.205,
+      "baseline_std": 0.0,
+      "value": 0.4055,
+      "value_std": 0.0,
+      "delta": 0.2005,
+      "medsiglip": 0.2065,
+      "biomedclip": 0.5575,
+      "medimageinsight": 0.4995
+    },
+    {
+      "label": "ROCOv2 Multi-Modality R@5",
+      "kind": "2d",
+      "baseline": 0.4185,
+      "baseline_std": 0.0,
+      "value": 0.679,
+      "value_std": 0.0,
+      "delta": 0.2605,
+      "medsiglip": 0.472,
+      "biomedclip": 0.8625,
+      "medimageinsight": 0.7605
+    },
+    {
+      "label": "Flickr8k Non-Regression R@1",
+      "kind": "2d",
+      "baseline": 0.865,
+      "baseline_std": 0.0,
+      "value": 0.848,
+      "value_std": 0.0,
+      "delta": -0.017,
+      "medsiglip": 0.778,
+      "biomedclip": 0.038,
+      "medimageinsight": null
+    },
+    {
+      "label": "Flickr8k Non-Regression R@5",
+      "kind": "2d",
+      "baseline": 0.981,
+      "baseline_std": 0.0,
+      "value": 0.98,
+      "value_std": 0.0,
+      "delta": -0.001,
+      "medsiglip": 0.965,
+      "biomedclip": 0.136,
+      "medimageinsight": null
+    },
+    {
+      "label": "CT-RATE 3D Native Video-RoPE AUROC",
+      "kind": "3d",
+      "baseline": 0.586289,
+      "baseline_std": 0.0,
+      "value": 0.796754,
+      "value_std": 0.0,
+      "delta": 0.210464,
+      "medsiglip": 0.748531,
+      "biomedclip": 0.731847,
+      "medimageinsight": 0.718022
+    },
+    {
+      "label": "CT-RATE 3D Native Video-RoPE R@5",
+      "kind": "3d",
+      "baseline": 0.045833,
+      "baseline_std": 0.0,
+      "value": 0.225,
+      "value_std": 0.0,
+      "delta": 0.179167,
+      "medsiglip": 0.045833,
+      "biomedclip": 0.079167,
+      "medimageinsight": 0.075
+    },
+    {
+      "label": "CT-RATE 3D Native RadDelta Dir",
+      "kind": "3d",
+      "baseline": 0.53,
+      "baseline_std": 0.0,
+      "value": 0.596667,
+      "value_std": 0.0,
+      "delta": 0.066667,
+      "medsiglip": 0.553333,
+      "biomedclip": 0.573333,
+      "medimageinsight": 0.536667
+    },
+    {
+      "label": "CT-RATE 2D Slice-Mean AUROC",
+      "kind": "3d",
+      "baseline": 0.629453,
+      "baseline_std": 0.0,
+      "value": 0.784817,
+      "value_std": 0.0,
+      "delta": 0.155364,
+      "medsiglip": 0.748531,
+      "biomedclip": 0.731847,
+      "medimageinsight": 0.718022
+    },
+    {
+      "label": "ReXGradient Zero-Text-Overlap ZS",
+      "kind": "rx",
+      "baseline": 0.601498,
+      "baseline_std": 0.0,
+      "value": 0.811578,
+      "value_std": 0.0,
+      "delta": 0.21008,
+      "medsiglip": null,
+      "biomedclip": null,
+      "medimageinsight": null
+    },
+    {
+      "label": "ReXGradient Zero-Text-Overlap R@1",
+      "kind": "rx",
+      "baseline": 0.004234,
+      "baseline_std": 0.0,
+      "value": 0.066046,
+      "value_std": 0.0,
+      "delta": 0.061812,
+      "medsiglip": null,
+      "biomedclip": null,
+      "medimageinsight": null
+    },
+    {
+      "label": "ReXGradient Zero-Text-Overlap R@5",
+      "kind": "rx",
+      "baseline": 0.011854,
+      "baseline_std": 0.0,
+      "value": 0.212955,
+      "value_std": 0.0,
+      "delta": 0.201101,
+      "medsiglip": null,
+      "biomedclip": null,
+      "medimageinsight": null
+    }
+  ]
+}

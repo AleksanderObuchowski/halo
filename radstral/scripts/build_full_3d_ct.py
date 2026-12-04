@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build the full CPU-only CT-RATE dataset using the pilot evaluation split."""
+"""Build the full CPU-only CT-RATE 3D dataset into data/full_3d_ct.
+
+Build order from a clean checkout (requires HF_TOKEN with ibrahimhamamci/CT-RATE access):
+  1. python radstral/scripts/build_pilot_3d_ct.py
+  2. python radstral/scripts/build_full_3d_ct.py
+"""
 
 import os
 
@@ -22,7 +27,7 @@ import numpy as np
 from huggingface_hub import HfApi, constants, get_token, hf_hub_download
 from tqdm import tqdm
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PILOT = ROOT / "data/pilot_3d_ct"
 OUTPUT = ROOT / "data/full_3d_ct"
 

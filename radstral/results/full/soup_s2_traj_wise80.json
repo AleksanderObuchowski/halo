@@ -1,6 +1,6 @@
 {
-  "model_name": "/ai/projects/neuroai/radstral/runs/full/soups/soup_s2_traj_wise80",
-  "model": "/ai/projects/neuroai/radstral/runs/full/soups/soup_s2_traj_wise80",
+  "model_name": "soup_s2_traj_wise80",
+  "model": "soup_s2_traj_wise80",
   "wise_alpha": null,
   "image_size": 448,
   "seed": 42,

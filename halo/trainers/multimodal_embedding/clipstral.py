@@ -38,13 +38,13 @@ def enable_clipstral_gradient_checkpointing(model: nn.Module) -> int:
         elif hasattr(temporal, "blocks"):
             block_containers.append(temporal.blocks)
 
-    def _wrap_block(block: nn.Module) -> None:
-        if getattr(block, "_radstral_gc_wrapped", False):
+    def _wrap_block(module: nn.Module) -> None:
+        if getattr(module, "_radstral_gc_wrapped", False):
             return
-        orig_forward: Callable[..., Any] = block.forward
+        orig_forward: Callable[..., Any] = module.forward
 
         def _ckpt_forward(*args: Any, **kwargs: Any) -> Any:
-            if not block.training or not torch.is_grad_enabled():
+            if not module.training or not torch.is_grad_enabled():
                 return orig_forward(*args, **kwargs)
 
             def _run(*inner_args: Any) -> Any:
@@ -52,12 +52,12 @@ def enable_clipstral_gradient_checkpointing(model: nn.Module) -> int:
 
             return ckpt_fn(_run, *args, use_reentrant=False)
 
-        block.forward = _ckpt_forward  # type: ignore[method-assign]
-        block._radstral_gc_wrapped = True
+        module.forward = _ckpt_forward  # type: ignore[method-assign]
+        module._radstral_gc_wrapped = True
 
     for container in block_containers:
-        for block in container:
-            _wrap_block(block)
+        for module in container:
+            _wrap_block(module)
             wrapped += 1
     return wrapped
 

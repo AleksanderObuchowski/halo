@@ -1,5 +1,5 @@
 # Radstral Stage-1 2D Radiology Foundation Post-Training for Clipstral (Mistral-Multimodal-Embed-1B)
-# Launch: halo launch multimodal-embedding examples/embedding/mistral/radstral-clipstral-1b-stage1-2d.yaml -n 2 -- --report_to=none
+# Launch: halo launch multimodal-embedding examples/embedding/mistral/radstral-clipstral-1b-2d.yaml -n 2 -- --report_to=none
 
 # --- Model ---
 model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
@@ -7,11 +7,11 @@ trust_remote_code: true
 attn_implementation: sdpa
 
 # --- Data ---
-data_2d_dir: ../data/full_2d
+data_2d_dir: data/full_2d
 
 # --- Training ---
 loss_mode: radstral_2d
-output_dir: checkpoints/radstral-clipstral-1b-stage1-2d
+output_dir: checkpoints/radstral-clipstral-1b-2d
 max_steps: 2000
 warmup_steps: 100
 per_device_train_batch_size: 48

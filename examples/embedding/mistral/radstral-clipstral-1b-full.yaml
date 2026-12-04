@@ -1,0 +1,58 @@
+# Radstral Full 2D+3D Radiology Post-Training for Clipstral (Mistral-Multimodal-Embed-1B)
+# Launch: halo launch multimodal-embedding examples/embedding/mistral/radstral-clipstral-1b-full.yaml -n 2 -- --attn_implementation=sdpa --report_to=none
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+attn_implementation: sdpa
+
+# --- Data ---
+data_2d_dir: data/full_2d
+data_3d_dir: data/full_3d_ct
+
+# --- Training ---
+loss_mode: radstral_joint
+output_dir: checkpoints/radstral-clipstral-1b-full
+max_steps: 2400
+warmup_steps: 120
+per_device_train_batch_size: 48
+gradient_accumulation_steps: 1
+gradient_checkpointing: true
+dataloader_num_workers: 4
+image_size: 448
+weight_decay: 0.02
+max_grad_norm: 2.0
+seed: 42
+
+# --- Tower-specific Learning Rates ---
+vision_lr: 1.2e-5
+text_lr: 2.5e-5
+head_lr: 5.0e-5
+
+# --- CorLIP-PU + RadDelta + 3D Video-RoPE ---
+short_text_prob: 0.40
+short_text_prob_3d: 0.45
+batch_size_delta: 16
+delta_weight: 0.50
+batch_size_3d: 6
+batch_size_delta_3d: 4
+ct3d_every: 2
+ct3d_weight: 0.50
+ct3d_delta_weight: 0.20
+ct3d_distill_weight: 0.25
+ct3d_distill_slices: 4
+pu_unknown_weight: 0.25
+normal_compat: 0.25
+soft_target_alpha: 0.35
+hard_neg_weight: 0.30
+hard_neg_margin: 0.15
+delta_margin: 0.15
+cir_weight: 0.40
+dir_weight: 0.50
+cir_beta: 0.45
+max_delta_scale: 30.0
+wise_ft_alpha: 0.75
+
+# --- Logging & Checkpointing ---
+logging_steps: 25
+save_steps: 600
+report_to: none

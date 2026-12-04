@@ -576,10 +576,31 @@ def eval_ct_rate_3d(evaluator: ClipstralEvaluator, data_dir_3d: Path, *, mode: s
             and (p.get("volume_b_path") or p.get("volume_b", "")) in p2i
         ]
         if valid:
+
+            def _fmt_3d(pos_add: list[str], pos_rem: list[str]) -> str:
+                parts = []
+                if pos_add:
+                    parts.append("additionally shows " + ", ".join(pos_add))
+                if pos_rem:
+                    parts.append("no longer shows " + ", ".join(pos_rem))
+                if not parts:
+                    return "Compared to the reference 3D chest CT, the target scan has similar thoracic findings."
+                return f"Compared to the reference 3D chest CT, the target scan {' and '.join(parts)}."
+
+            def _delta_texts(p: dict[str, Any]) -> tuple[str, str]:
+                if "delta_text_ab" in p and "delta_text_ba" in p:
+                    return p["delta_text_ab"], p["delta_text_ba"]
+                added = [x.replace("_", " ").lower() for x in (p.get("added_labels") or p.get("added_findings") or [])]
+                removed = [
+                    x.replace("_", " ").lower() for x in (p.get("removed_labels") or p.get("removed_findings") or [])
+                ]
+                return _fmt_3d(added, removed), _fmt_3d(removed, added)
+
             ia = torch.tensor([p2i[p.get("volume_a_path") or p["volume_a"]] for p in valid], dtype=torch.long)
             ib = torch.tensor([p2i[p.get("volume_b_path") or p["volume_b"]] for p in valid], dtype=torch.long)
-            tab = evaluator.encode_texts([p["delta_text_ab"] for p in valid])
-            tba = evaluator.encode_texts([p["delta_text_ba"] for p in valid])
+            dt_pairs = [_delta_texts(p) for p in valid]
+            tab = evaluator.encode_texts([x[0] for x in dt_pairs])
+            tba = evaluator.encode_texts([x[1] for x in dt_pairs])
             diff = F.normalize(vol_embs[ib] - vol_embs[ia], p=2, dim=-1, eps=1e-6)
             sp = (diff * tab).sum(dim=-1)
             sn_txt = (diff * tba).sum(dim=-1)

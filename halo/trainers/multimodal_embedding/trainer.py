@@ -162,10 +162,13 @@ def _encode_video_2d_anchor_nograd(
 
 def _trackio_enabled_in_report_to(report_to: Any) -> bool:
     if report_to is None:
-        return False
+        return True
     if isinstance(report_to, str):
-        return report_to.lower() in ("trackio", "all")
-    return any(str(item).lower() in ("trackio", "all") for item in report_to)
+        return report_to.lower() in ("", "trackio", "all")
+    items = [str(item).lower() for item in report_to]
+    if not items:
+        return True
+    return any(item in ("trackio", "all") for item in items)
 
 
 class RadstralContrastiveTrainer:

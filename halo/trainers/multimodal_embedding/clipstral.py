@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import os
@@ -13,7 +14,7 @@ import torch
 import torch.distributed as dist
 import torch.nn as nn
 from torch.utils.checkpoint import checkpoint as ckpt_fn
-from transformers import AutoModel, AutoProcessor, AutoTokenizer
+from transformers import AutoImageProcessor, AutoModel, AutoTokenizer
 
 logger = logging.getLogger(__name__)
 
@@ -69,31 +70,49 @@ def load_clipstral(
     gradient_checkpointing: bool = False,
     fp32_master_weights: bool = True,
     attn_implementation: str | None = None,
+    trust_remote_code: bool = True,
 ) -> tuple[nn.Module, Any, Any]:
-    """Load Clipstral with optional FP32 master weights, gradient checkpointing, and SDPA override."""
+    """Load Clipstral with optional FP32 master weights, gradient checkpointing, and SDPA validation."""
+    if attn_implementation not in (None, "sdpa"):
+        raise ValueError(f"Clipstral uses SDPA internally and supports only 'sdpa', got {attn_implementation!r}")
     local_only = os.environ.get("HF_HUB_OFFLINE") == "1"
     dtype = torch.float32 if fp32_master_weights else torch.bfloat16
-    load_kwargs: dict[str, Any] = {
-        "trust_remote_code": True,
-        "dtype": dtype,
-        "local_files_only": local_only,
-    }
-    if attn_implementation:
-        load_kwargs["attn_implementation"] = attn_implementation
-    try:
-        model = AutoModel.from_pretrained(repo_or_path, **load_kwargs)
-    except TypeError:
-        load_kwargs.pop("attn_implementation", None)
-        model = AutoModel.from_pretrained(repo_or_path, **load_kwargs)
+    model = AutoModel.from_pretrained(
+        repo_or_path,
+        trust_remote_code=trust_remote_code,
+        dtype=dtype,
+        local_files_only=local_only,
+    )
 
     src = tokenizer_source or repo_or_path
-    tokenizer = AutoTokenizer.from_pretrained(src, trust_remote_code=True, local_files_only=local_only)
-    processor = AutoProcessor.from_pretrained(src, trust_remote_code=True, local_files_only=local_only)
+    tokenizer = AutoTokenizer.from_pretrained(src, trust_remote_code=trust_remote_code, local_files_only=local_only)
+    processor = AutoImageProcessor.from_pretrained(
+        src, trust_remote_code=trust_remote_code, local_files_only=local_only
+    )
+    if getattr(processor, "use_cv2_resize", False) and importlib.util.find_spec("cv2") is None:
+        processor.use_cv2_resize = False
+        logger.warning("OpenCV (cv2) not installed; falling back to torchvision bicubic resize for image processor.")
     model = model.to(device)
     if gradient_checkpointing:
         n_wrapped = enable_clipstral_gradient_checkpointing(model)
         logger.info("Enabled non-reentrant gradient checkpointing on %d Clipstral blocks.", n_wrapped)
     return model, tokenizer, processor
+
+
+def configure_processor_image_size(processor: Any, image_size: int) -> None:
+    """Configure an image processor's target resolution without breaking int or dict ``size`` layouts."""
+    current = getattr(processor, "size", None)
+    if isinstance(current, dict):
+        if "longest_edge" in current:
+            processor.size = {**current, "longest_edge": image_size}
+        elif "shortest_edge" in current:
+            processor.size = {**current, "shortest_edge": image_size}
+        elif "height" in current and "width" in current:
+            processor.size = {**current, "height": image_size, "width": image_size}
+        else:
+            processor.size = image_size
+    else:
+        processor.size = image_size
 
 
 def normalize_video_uint8_to_clipstral(frames_u8: torch.Tensor) -> torch.Tensor:
@@ -124,16 +143,16 @@ class _AllGatherWithGrad(torch.autograd.Function):
     def backward(ctx: Any, grad_output: torch.Tensor) -> torch.Tensor:
         if not dist.is_available() or not dist.is_initialized() or dist.get_world_size() == 1:
             return grad_output
+        grad = grad_output.clone()
+        dist.all_reduce(grad, op=dist.ReduceOp.SUM)
         world_size = dist.get_world_size()
         rank = dist.get_rank()
-        chunk = grad_output.shape[0] // world_size
-        local_grad = grad_output.narrow(0, rank * chunk, chunk).contiguous()
-        dist.all_reduce(local_grad, op=dist.ReduceOp.SUM)
-        return local_grad
+        chunk = grad.shape[0] // world_size
+        return grad.narrow(0, rank * chunk, chunk)
 
 
 def all_gather_with_grad(tensor: torch.Tensor) -> torch.Tensor:
-    """Gather tensors along dim 0 across DDP ranks while preserving exact local gradients."""
+    """Gather tensors along dim 0 across DDP ranks while preserving exact per-rank gradients."""
     return _AllGatherWithGrad.apply(tensor)
 
 
@@ -151,17 +170,15 @@ def all_gather_objects_flat(items: list[Any]) -> list[Any]:
 
 
 def sync_gradients(model: nn.Module) -> None:
-    """Average parameter gradients across all DDP ranks for explicit multi-tower steps."""
+    """Average non-None parameter gradients across all DDP ranks without touching unused towers."""
     if not dist.is_available() or not dist.is_initialized():
         return
     world_size = dist.get_world_size()
     if world_size <= 1:
         return
     for param in model.parameters():
-        if not param.requires_grad:
+        if not param.requires_grad or param.grad is None:
             continue
-        if param.grad is None:
-            param.grad = torch.zeros_like(param)
         dist.all_reduce(param.grad, op=dist.ReduceOp.SUM)
         param.grad.div_(world_size)
 

@@ -25,6 +25,7 @@ TRAINING_ROOT = REPO_ROOT / "scripts" / "training"
 _SCRIPT_RULES = (
     ("examples/sft", "", "sft.py"),
     ("examples/classification", "", "classification.py"),
+    ("examples/embedding/mistral", "radstral-", "multimodal_embedding.py"),
     ("examples/embedding", "", "embedding.py"),
     ("examples/reward", "", "reward/reward_model.py"),
     ("examples/preference", "dpo-", "preference/dpo.py"),

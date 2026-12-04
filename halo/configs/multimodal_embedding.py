@@ -5,7 +5,13 @@ from typing import ClassVar, Literal
 
 from transformers import TrainingArguments
 
-from halo.config_validation import ValidatedConfig, present, require_finite, require_int
+from halo.config_validation import (
+    ValidatedConfig,
+    present,
+    reject_non_default_args,
+    require_finite,
+    require_int,
+)
 from halo.configs.script_arguments import CommonScriptArguments
 
 
@@ -41,7 +47,7 @@ class MultimodalEmbeddingConfig(ValidatedConfig, TrainingArguments):
     )
     image_size: int = field(
         default=448,
-        metadata={"help": "Maximum image side length (px) used for pure-PIL worker pre-resizing."},
+        metadata={"help": "Maximum image side length (px) applied to worker pre-resizing and image processor."},
     )
     short_text_prob: float = field(
         default=0.4,
@@ -147,7 +153,7 @@ class MultimodalEmbeddingConfig(ValidatedConfig, TrainingArguments):
     )
     trackio_project: str | None = field(
         default=None,
-        metadata={"help": "Optional Trackio project name (automatically disabled when report_to is 'none')."},
+        metadata={"help": "Optional Trackio project name (enabled only when report_to includes 'trackio')."},
     )
     trackio_run: str | None = field(
         default=None,
@@ -157,9 +163,17 @@ class MultimodalEmbeddingConfig(ValidatedConfig, TrainingArguments):
     def _validate_fields(self) -> None:
         super()._validate_fields()
         owner = type(self).__name__
+        reject_non_default_args(
+            owner,
+            self,
+            "learning_rate",
+            "optim",
+            "resume_from_checkpoint",
+        )
         require_int(
             owner,
             ge=1,
+            max_steps=self.max_steps,
             image_size=self.image_size,
             batch_size_delta=self.batch_size_delta,
             batch_size_3d=self.batch_size_3d,

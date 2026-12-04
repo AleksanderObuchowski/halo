@@ -25,6 +25,7 @@ from halo.trainers.multimodal_embedding.clipstral import (
     all_gather_objects_flat,
     all_gather_with_grad,
     apply_wise_ft_inplace,
+    configure_processor_image_size,
     load_clipstral,
     normalize_video_uint8_to_clipstral,
     save_clipstral_checkpoint,
@@ -46,7 +47,7 @@ from halo.trainers.multimodal_embedding.losses import (
 
 try:
     import trackio as _trackio
-except ImportError:  # Optional in minimal Halo container images when report_to=none
+except ImportError:
     _trackio = None
 
 logger = logging.getLogger(__name__)
@@ -59,7 +60,12 @@ def _seed_everything(seed: int) -> None:
     torch.cuda.manual_seed_all(seed)
 
 
-def _infinite_loader(loader: DataLoader, sampler: DistributedSampler | None) -> Iterator[Any]:
+def _infinite_loader(loader: DataLoader, sampler: DistributedSampler | None, name: str) -> Iterator[Any]:
+    if len(loader) == 0:
+        raise ValueError(
+            f"DataLoader '{name}' yielded 0 batches (dataset size {len(loader.dataset)} < batch size). "
+            "Reduce per-device batch size or provide a larger dataset."
+        )
     epoch = 0
     while True:
         if sampler is not None:
@@ -116,10 +122,12 @@ def _encode_images_grad(
     images: list[Any],
     device: torch.device,
 ) -> torch.Tensor:
-    inputs = processor(images=images, return_tensors="pt")
-    pixel_values = inputs["pixel_values"].to(device, dtype=torch.bfloat16, non_blocking=True)
-    image_sizes = inputs["image_sizes"].to(device, non_blocking=True)
-    return model.get_image_features(pixel_values=pixel_values, image_sizes=image_sizes)
+    raw_pixels = processor(images=images, return_tensors="pt")["pixel_values"]
+    if isinstance(raw_pixels, list):
+        pixels: Any = [p.to(device, dtype=torch.bfloat16, non_blocking=True) for p in raw_pixels]
+    else:
+        pixels = raw_pixels.to(device, dtype=torch.bfloat16, non_blocking=True)
+    return model.get_image_features(pixels)
 
 
 def _encode_texts_grad(
@@ -146,19 +154,18 @@ def _encode_video_2d_anchor_nograd(
     k = min(num_slices, t_dim)
     idx = torch.linspace(0, t_dim - 1, steps=k, device=vids_norm.device).round().long()
     selected = vids_norm[:, idx].reshape(bsz * k, c_dim, h_dim, w_dim).to(torch.bfloat16)
-    image_sizes = torch.tensor([[h_dim, w_dim]], device=vids_norm.device, dtype=torch.long).expand(bsz * k, 2)
     with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
-        feats = model.get_image_features(pixel_values=selected, image_sizes=image_sizes)
+        feats = model.get_image_features(selected)
     feats = feats.float().view(bsz, k, -1).mean(dim=1)
     return F.normalize(feats, p=2, dim=-1, eps=1e-6)
 
 
-def _reporting_disabled(report_to: Any) -> bool:
+def _trackio_enabled_in_report_to(report_to: Any) -> bool:
     if report_to is None:
-        return True
+        return False
     if isinstance(report_to, str):
-        return report_to.lower() == "none"
-    return all(str(item).lower() == "none" for item in report_to)
+        return report_to.lower() in ("trackio", "all")
+    return any(str(item).lower() in ("trackio", "all") for item in report_to)
 
 
 class RadstralContrastiveTrainer:
@@ -170,10 +177,12 @@ class RadstralContrastiveTrainer:
         model_name_or_path: str,
         *,
         attn_implementation: str | None = None,
+        trust_remote_code: bool = True,
     ) -> None:
         self.config = config
         self.model_name_or_path = model_name_or_path
         self.attn_implementation = attn_implementation
+        self.trust_remote_code = trust_remote_code
 
         if dist.is_available() and dist.is_initialized():
             self.rank = dist.get_rank()
@@ -206,7 +215,7 @@ class RadstralContrastiveTrainer:
             self.is_main
             and _trackio is not None
             and bool(cfg.trackio_project)
-            and not _reporting_disabled(cfg.report_to)
+            and _trackio_enabled_in_report_to(cfg.report_to)
             and os.environ.get("HF_HUB_OFFLINE") != "1"
         )
         if use_trackio:
@@ -238,7 +247,9 @@ class RadstralContrastiveTrainer:
             gradient_checkpointing=cfg.gradient_checkpointing,
             fp32_master_weights=True,
             attn_implementation=self.attn_implementation,
+            trust_remote_code=self.trust_remote_code,
         )
+        configure_processor_image_size(processor, cfg.image_size)
         model.train()
         raw_model = model.module if hasattr(model, "module") else model
 
@@ -253,7 +264,9 @@ class RadstralContrastiveTrainer:
             image_size=cfg.image_size,
         )
         samp_2d = (
-            DistributedSampler(ds_2d, num_replicas=self.world_size, rank=self.rank, shuffle=True, drop_last=True, seed=cfg.seed)
+            DistributedSampler(
+                ds_2d, num_replicas=self.world_size, rank=self.rank, shuffle=True, drop_last=True, seed=cfg.seed
+            )
             if self.world_size > 1
             else None
         )
@@ -267,7 +280,7 @@ class RadstralContrastiveTrainer:
             drop_last=True,
             pin_memory=False,
         )
-        it_2d = _infinite_loader(dl_2d, samp_2d)
+        it_2d = _infinite_loader(dl_2d, samp_2d, "2d_train")
 
         it_delta_2d: Iterator[Any] | None = None
         if cfg.loss_mode in ("radstral_2d", "radstral_joint"):
@@ -289,7 +302,7 @@ class RadstralContrastiveTrainer:
                 collate_fn=collate_identity,
                 drop_last=True,
             )
-            it_delta_2d = _infinite_loader(dl_delta, samp_delta)
+            it_delta_2d = _infinite_loader(dl_delta, samp_delta, "2d_delta")
 
         it_3d: Iterator[Any] | None = None
         it_delta_3d: Iterator[Any] | None = None
@@ -313,14 +326,19 @@ class RadstralContrastiveTrainer:
                 collate_fn=collate_identity,
                 drop_last=True,
             )
-            it_3d = _infinite_loader(dl_3d, samp_3d)
+            it_3d = _infinite_loader(dl_3d, samp_3d, "3d_train")
 
             delta_3d_path = data_3d_dir / "train_delta_3d.jsonl"
             if delta_3d_path.exists() and cfg.ct3d_delta_weight > 0.0:
                 ds_d3 = Delta3DCTDataset(data_3d_dir, "train_delta_3d.jsonl")
                 samp_d3 = (
                     DistributedSampler(
-                        ds_d3, num_replicas=self.world_size, rank=self.rank, shuffle=True, drop_last=True, seed=cfg.seed
+                        ds_d3,
+                        num_replicas=self.world_size,
+                        rank=self.rank,
+                        shuffle=True,
+                        drop_last=True,
+                        seed=cfg.seed,
                     )
                     if self.world_size > 1
                     else None
@@ -334,7 +352,7 @@ class RadstralContrastiveTrainer:
                     collate_fn=collate_identity,
                     drop_last=True,
                 )
-                it_delta_3d = _infinite_loader(dl_d3, samp_d3)
+                it_delta_3d = _infinite_loader(dl_d3, samp_d3, "3d_delta")
 
         loss_vanilla = VanillaInfoNCELoss()
         loss_corlip = CorLIPPULoss(
@@ -358,9 +376,10 @@ class RadstralContrastiveTrainer:
         grad_accum = cfg.gradient_accumulation_steps
         log_every = max(1, int(cfg.logging_steps))
         save_every = int(cfg.save_steps) if cfg.save_steps and cfg.save_steps > 0 else 0
-        max_grad_norm = cfg.max_grad_norm if cfg.max_grad_norm and cfg.max_grad_norm > 0 else 2.0
+        max_grad_norm = float(cfg.max_grad_norm) if cfg.max_grad_norm is not None else 0.0
 
         history: list[dict[str, float]] = []
+        last_loss_3d = 0.0
         t_start = time.time()
 
         for step in range(total_steps):
@@ -447,7 +466,9 @@ class RadstralContrastiveTrainer:
                         vid_e = raw_model.get_video_features(vids_norm.to(torch.bfloat16))
                         hn3_mask_local = torch.tensor([bool(t) for t in hn3], device=self.device, dtype=torch.bool)
                         filled_hn3 = [t if t else t3[i] for i, t in enumerate(hn3)]
-                        both_t3 = _encode_texts_grad(raw_model, tokenizer, t3 + filled_hn3, self.device, max_length=512)
+                        both_t3 = _encode_texts_grad(
+                            raw_model, tokenizer, t3 + filled_hn3, self.device, max_length=512
+                        )
                         txt3_e, hn3_e_local = both_t3.chunk(2, dim=0)
 
                     vid_all = all_gather_with_grad(vid_e)
@@ -464,7 +485,8 @@ class RadstralContrastiveTrainer:
                         hard_neg_mask=hn3_mask_all,
                     )
                     total_loss = total_loss + cfg.ct3d_weight * l_3d
-                    step_metrics["loss_3d"] = l_3d.item()
+                    last_loss_3d = l_3d.item()
+                    step_metrics["loss_3d"] = last_loss_3d
                     step_metrics["acc_3d"] = m_3d["batch_acc"]
 
                     if cfg.ct3d_distill_weight > 0.0:
@@ -507,7 +529,11 @@ class RadstralContrastiveTrainer:
                 (total_loss / grad_accum).backward()
 
             sync_gradients(model)
-            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=max_grad_norm).item()
+            if max_grad_norm > 0.0:
+                grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=max_grad_norm).item()
+            else:
+                sq = [p.grad.detach().float().pow(2).sum() for p in model.parameters() if p.grad is not None]
+                grad_norm = torch.stack(sq).sum().sqrt().item() if sq else 0.0
             if not math.isfinite(grad_norm):
                 raise FloatingPointError(f"Non-finite gradient norm at step {step + 1}")
             optimizer.step()
@@ -541,7 +567,7 @@ class RadstralContrastiveTrainer:
                     grad_norm,
                     step_metrics.get("logit_scale", 0.0),
                     step_metrics.get("delta_dir_acc", 0.0),
-                    step_metrics.get("loss_3d", 0.0),
+                    step_metrics.get("loss_3d", last_loss_3d),
                 )
 
             if self.is_main and save_every > 0 and (step + 1) % save_every == 0 and (step + 1) < total_steps:
@@ -566,7 +592,11 @@ class RadstralContrastiveTrainer:
 
             if cfg.wise_ft_alpha is not None:
                 base_model, _, _ = load_clipstral(
-                    self.model_name_or_path, device="cpu", gradient_checkpointing=False, fp32_master_weights=True
+                    self.model_name_or_path,
+                    device="cpu",
+                    gradient_checkpointing=False,
+                    fp32_master_weights=True,
+                    trust_remote_code=self.trust_remote_code,
                 )
                 apply_wise_ft_inplace(raw_model, base_model.state_dict(), cfg.wise_ft_alpha)
                 del base_model

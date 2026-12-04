@@ -2,17 +2,73 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+_KNOWN_NORMAL_ONTOLOGIES = frozenset({"nih14", "cxr14_rex", "ct_rate_18"})
+
 
 def clamped_scale(logit_scale: torch.Tensor, max_scale: float = 100.0) -> torch.Tensor:
     """Return exp(logit_scale) clamped to [1.0, max_scale] in float32."""
     return logit_scale.float().exp().clamp(min=1.0, max=max_scale)
+
+
+def build_corlip_pu_targets(
+    metas: list[dict[str, Any]],
+    device: torch.device,
+    pu_unknown_weight: float = 0.25,
+    normal_compat: float = 0.25,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Build CPU-constructed assertion-compatible soft targets and PU false-negative suppression weights."""
+    bsz = len(metas)
+    compat = torch.eye(bsz, dtype=torch.float32)
+    neg_w = torch.ones((bsz, bsz), dtype=torch.float32)
+
+    onts = [m.get("known_ontology") for m in metas]
+    pos_sets = [set(m.get("pos_labels") or []) for m in metas]
+    is_norm = [
+        bool(m.get("is_normal", False)) or (len(p) == 0 and o in _KNOWN_NORMAL_ONTOLOGIES)
+        for m, p, o in zip(metas, pos_sets, onts, strict=True)
+    ]
+    same_patient = [m.get("patient_id") for m in metas]
+
+    for i in range(bsz):
+        for j in range(bsz):
+            if i == j:
+                continue
+            if same_patient[i] and same_patient[i] == same_patient[j]:
+                compat[i, j] = 0.5 if pos_sets[i] == pos_sets[j] else 0.0
+                neg_w[i, j] = 0.25
+                continue
+
+            oi, oj = onts[i], onts[j]
+            pi, pj = pos_sets[i], pos_sets[j]
+
+            if oi is not None and oi == oj:
+                if is_norm[i] and is_norm[j]:
+                    compat[i, j] = normal_compat
+                    neg_w[i, j] = 0.15
+                elif pi and pj:
+                    inter = len(pi & pj)
+                    union = len(pi | pj)
+                    if inter > 0:
+                        jacc = inter / union
+                        compat[i, j] = 0.85 * jacc
+                        neg_w[i, j] = max(0.15, 1.0 - jacc)
+                    elif oi in ("nih14", "cxr14_rex"):
+                        neg_w[i, j] = 1.0 - pu_unknown_weight * 0.5
+            elif pi and pj:
+                inter = len(pi & pj)
+                if inter > 0:
+                    jacc = inter / len(pi | pj)
+                    compat[i, j] = 0.5 * jacc
+                    neg_w[i, j] = max(0.3, 1.0 - 0.7 * jacc)
+
+    soft_targets = compat / compat.sum(dim=-1, keepdim=True).clamp_min(1e-6)
+    return soft_targets.to(device), neg_w.to(device)
 
 
 class VanillaInfoNCELoss(nn.Module):
@@ -33,61 +89,11 @@ class VanillaInfoNCELoss(nn.Module):
             acc = (logits.argmax(dim=-1) == labels).float().mean().item()
             pos_cos = (vis_embeds.float() * txt_embeds.float()).sum(dim=-1).mean().item()
         return loss, {
-            "loss_infonce": loss.item(),
+            "loss_base": loss.item(),
             "batch_acc": acc,
             "pos_cos": pos_cos,
             "logit_scale": scale.item(),
         }
-
-
-def build_corlip_pu_targets(
-    metas: list[dict[str, Any]],
-    device: torch.device,
-    pu_unknown_weight: float = 0.25,
-    normal_compat: float = 0.25,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Build assertion-compatible soft targets and PU false-negative suppression weights."""
-    bsz = len(metas)
-    compat = torch.eye(bsz, device=device, dtype=torch.float32)
-    neg_weight = torch.ones((bsz, bsz), device=device, dtype=torch.float32)
-
-    pos_sets = [frozenset(m.get("pos_labels") or ()) for m in metas]
-    ontologies = [m.get("known_ontology") for m in metas]
-    patients = [m.get("patient_id") for m in metas]
-    is_normal = [bool(m.get("is_normal", False)) for m in metas]
-
-    for i in range(bsz):
-        for j in range(bsz):
-            if i == j:
-                continue
-            same_patient = patients[i] is not None and patients[i] == patients[j]
-            pi, pj = pos_sets[i], pos_sets[j]
-            same_ont = ontologies[i] is not None and ontologies[i] == ontologies[j]
-
-            if pi and pj:
-                inter = len(pi & pj)
-                union = len(pi | pj)
-                jacc = inter / union
-                if jacc > 0.0:
-                    compat[i, j] = max(compat[i, j].item(), jacc * (0.9 if same_patient else 0.7))
-                    neg_weight[i, j] = min(neg_weight[i, j].item(), max(0.05, 1.0 - jacc))
-                elif not same_ont:
-                    neg_weight[i, j] = pu_unknown_weight
-            elif is_normal[i] and is_normal[j]:
-                compat[i, j] = max(compat[i, j].item(), normal_compat)
-                neg_weight[i, j] = max(0.15, 1.0 - normal_compat)
-            elif is_normal[i] != is_normal[j]:
-                if not same_ont:
-                    neg_weight[i, j] = pu_unknown_weight
-            elif same_patient:
-                compat[i, j] = max(compat[i, j].item(), 0.35)
-                neg_weight[i, j] = 0.3
-            elif not same_ont:
-                neg_weight[i, j] = pu_unknown_weight
-
-    row_sums = compat.sum(dim=-1, keepdim=True).clamp_min(1e-6)
-    soft_p = compat / row_sums
-    return soft_p, neg_weight
 
 
 class CorLIPPULoss(nn.Module):
@@ -208,60 +214,68 @@ class RadDeltaLoss(nn.Module):
         t_ab = txt_ab.float()
         t_ba = txt_ba.float()
 
-        sim_ab = diff_ab @ t_ab.t()
-        sim_ba = diff_ba @ t_ba.t()
-
-        mask = torch.zeros((bsz, bsz), device=emb_a.device, dtype=torch.bool)
+        eye = torch.eye(bsz, device=emb_a.device, dtype=torch.float32)
         if delta_keys is not None:
+            same_key = torch.zeros((bsz, bsz), dtype=torch.float32)
             for i in range(bsz):
                 for j in range(bsz):
                     if i != j and delta_keys[i] == delta_keys[j]:
-                        mask[i, j] = True
-
-        neg_bias = torch.zeros((bsz, bsz), device=emb_a.device, dtype=torch.float32)
-        neg_bias = neg_bias.masked_fill(mask, math.log(0.1))
+                        same_key[i, j] = 1.0
+            fn_bias = -1e4 * same_key.to(emb_a.device)
+        else:
+            fn_bias = torch.zeros((bsz, bsz), device=emb_a.device, dtype=torch.float32)
 
         labels = torch.arange(bsz, device=emb_a.device)
-        loss_diff_ab = 0.5 * (
-            F.cross_entropy(scale * sim_ab + neg_bias, labels)
-            + F.cross_entropy(scale * sim_ab.t() + neg_bias.t(), labels)
-        )
-        loss_diff_ba = 0.5 * (
-            F.cross_entropy(scale * sim_ba + neg_bias, labels)
-            + F.cross_entropy(scale * sim_ba.t() + neg_bias.t(), labels)
-        )
-        loss_diff = 0.5 * (loss_diff_ab + loss_diff_ba)
-
-        s_pos = (diff_ab * t_ab).sum(dim=-1)
-        s_rev_vis = (diff_ba * t_ab).sum(dim=-1)
-        s_rev_txt = (diff_ab * t_ba).sum(dim=-1)
-        loss_dir = (
-            F.relu(self.delta_margin - (s_pos - s_rev_vis)).mean()
-            + F.relu(self.delta_margin - (s_pos - s_rev_txt)).mean()
+        logits_ab = scale * (diff_ab @ t_ab.t()) + fn_bias
+        logits_ba = scale * (diff_ba @ t_ba.t()) + fn_bias
+        loss_delta_nce = 0.25 * (
+            F.cross_entropy(logits_ab, labels)
+            + F.cross_entropy(logits_ab.t(), labels)
+            + F.cross_entropy(logits_ba, labels)
+            + F.cross_entropy(logits_ba.t(), labels)
         )
 
-        q_cir = F.normalize(emb_a.float() + self.cir_beta * t_ab, p=2, dim=-1, eps=1e-6)
-        cir_logits = scale * (q_cir @ emb_b.float().t())
+        pos_ab = (diff_ab * t_ab).sum(dim=-1)
+        neg_ab_rev_img = (diff_ba * t_ab).sum(dim=-1)
+        neg_ab_rev_txt = (diff_ab * t_ba).sum(dim=-1)
+
+        pos_ba = (diff_ba * t_ba).sum(dim=-1)
+        neg_ba_rev_txt = (diff_ba * t_ab).sum(dim=-1)
+
+        dir_logits_ab = scale * torch.stack([pos_ab, neg_ab_rev_img, neg_ab_rev_txt], dim=-1)
+        dir_logits_ba = scale * torch.stack([pos_ba, -pos_ba, neg_ba_rev_txt], dim=-1)
+        zeros = torch.zeros(bsz, dtype=torch.long, device=emb_a.device)
+        loss_dir = 0.5 * (F.cross_entropy(dir_logits_ab, zeros) + F.cross_entropy(dir_logits_ba, zeros))
+        loss_dir = loss_dir + (
+            F.relu(self.delta_margin - (pos_ab - neg_ab_rev_txt)).mean()
+            + F.relu(self.delta_margin - (pos_ba - neg_ba_rev_txt)).mean()
+        )
+
+        composed_b = F.normalize(emb_a.float() + self.cir_beta * t_ab, p=2, dim=-1, eps=1e-6)
+        composed_a = F.normalize(emb_b.float() + self.cir_beta * t_ba, p=2, dim=-1, eps=1e-6)
+
+        def _same_image_bias(emb: torch.Tensor) -> torch.Tensor:
+            detached = emb.detach().float()
+            return -1e4 * ((detached @ detached.t() > 0.999).float() * (1.0 - eye))
+
+        cir_logits_b = scale * (composed_b @ emb_b.float().t()) + _same_image_bias(emb_b)
+        cir_logits_a = scale * (composed_a @ emb_a.float().t()) + _same_image_bias(emb_a)
+        loss_cir = 0.5 * (F.cross_entropy(cir_logits_b, labels) + F.cross_entropy(cir_logits_a, labels))
+
+        total = loss_delta_nce + self.dir_weight * loss_dir + self.cir_weight * loss_cir
+
         with torch.no_grad():
-            eb_sim = emb_b.float() @ emb_b.float().t()
-            dup_b = (eb_sim > 0.995) & (~torch.eye(bsz, device=emb_a.device, dtype=torch.bool))
-        cir_logits = cir_logits.masked_fill(dup_b, -1e4)
-        loss_cir = F.cross_entropy(cir_logits, labels)
-
-        total = loss_diff + self.dir_weight * loss_dir + self.cir_weight * loss_cir
-
-        with torch.no_grad():
-            dir_acc = (s_pos > s_rev_vis).float().mean().item()
-            txt_acc = (s_pos > s_rev_txt).float().mean().item()
-            cir_acc = (cir_logits.argmax(dim=-1) == labels).float().mean().item()
+            dir_acc = (pos_ab > neg_ab_rev_img).float().mean().item()
+            txt_dir_acc = (pos_ab > neg_ab_rev_txt).float().mean().item()
+            cir_r1 = (cir_logits_b.argmax(dim=-1) == labels).float().mean().item()
 
         return total, {
-            "loss_delta_diff": loss_diff.item(),
+            "loss_delta_nce": loss_delta_nce.item(),
             "loss_delta_dir": loss_dir.item(),
             "loss_cir": loss_cir.item(),
             "delta_dir_acc": dir_acc,
-            "delta_txt_acc": txt_acc,
-            "cir_batch_r1": cir_acc,
+            "delta_txt_acc": txt_dir_acc,
+            "cir_batch_r1": cir_r1,
         }
 
 

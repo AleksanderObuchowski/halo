@@ -22,6 +22,7 @@ import argparse
 import json
 import logging
 import os
+import tarfile
 import time
 from pathlib import Path
 from typing import Any
@@ -612,12 +613,32 @@ def eval_ct_rate_3d(evaluator: ClipstralEvaluator, data_dir_3d: Path, *, mode: s
     return out
 
 
+def _maybe_extract_tar(snap: Path, name: str, cache_root: Path) -> Path | None:
+    unpacked = snap / name
+    if unpacked.is_dir():
+        return unpacked
+    tar_path = snap / f"{name}.tar"
+    if not tar_path.exists():
+        return None
+    target_dir = cache_root / name
+    sentinel = target_dir / ".extracted"
+    if not sentinel.exists():
+        cache_root.mkdir(parents=True, exist_ok=True)
+        logger.info("Extracting %s -> %s", tar_path.name, cache_root)
+        with tarfile.open(tar_path, "r") as tf:
+            tf.extractall(path=cache_root, filter="data")
+        sentinel.write_text("ok\n", encoding="utf-8")
+    return target_dir if target_dir.is_dir() else None
+
+
 def _resolve_eval_dirs(args: argparse.Namespace) -> tuple[Path | None, Path | None, Path | None]:
     if args.hf_eval_repo:
         snap = Path(snapshot_download(repo_id=args.hf_eval_repo, repo_type="dataset"))
-        d2 = snap / "eval_2d" if (snap / "eval_2d").exists() else snap
-        d3 = snap / "eval_3d_ct" if (snap / "eval_3d_ct").exists() else None
-        dg = snap / "eval_general" if (snap / "eval_general").exists() else None
+        cache_base = Path(os.environ.get("RADSTRAL_EVAL_CACHE", str(Path.home() / ".cache" / "radstral_eval")))
+        cache_root = cache_base / snap.name
+        d2 = _maybe_extract_tar(snap, "eval_2d", cache_root) or snap
+        d3 = _maybe_extract_tar(snap, "eval_3d_ct", cache_root)
+        dg = _maybe_extract_tar(snap, "eval_general", cache_root)
         return d2, d3, dg
     return (
         Path(args.data_2d) if args.data_2d else None,

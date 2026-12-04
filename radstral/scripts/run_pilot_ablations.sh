@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd /ai/projects/neuroai/radstral
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${RADSTRAL_ROOT:-$(dirname "$SCRIPT_DIR")}"
 export TMPDIR=/tmp
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 
-if [[ -f /home/neuroai/aleksander/.secrets/hf_token ]]; then
-  export HF_TOKEN="$(tr -d '\r\n' < /home/neuroai/aleksander/.secrets/hf_token)"
+if [[ -n "${HF_TOKEN_FILE:-}" && -f "$HF_TOKEN_FILE" ]]; then
+  export HF_TOKEN="$(tr -d '\r\n' < "$HF_TOKEN_FILE")"
 fi
 
 PID_FILE="runs/pilot_runner.pid"

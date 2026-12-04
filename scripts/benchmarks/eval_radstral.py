@@ -283,7 +283,7 @@ class ClipstralEvaluator:
                 attn_implementation="sdpa",
                 trust_remote_code=True,
             )
-            apply_wise_ft_inplace(self.model, base_model, alpha=wise_alpha)
+            apply_wise_ft_inplace(self.model, base_model.state_dict(), alpha=wise_alpha)
             del base_model
         configure_processor_image_size(self.processor, image_size)
         self.model.eval()
@@ -461,7 +461,7 @@ def eval_raddelta_and_cir(
     added_precs = []
     for idx, p in enumerate(valid):
         tgt_set = label_sets[int(ib[idx].item())]
-        added = set(p.get("added_labels") or [])
+        added = set(p.get("added") or p.get("added_labels") or [])
         cand_sets = [label_sets[j] for j in top5[idx]]
         exact_set_hits.append(1.0 if any(cs == tgt_set for cs in cand_sets) else 0.0)
         if added:

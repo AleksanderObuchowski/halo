@@ -4,21 +4,21 @@
 
 # --- Model ---
 model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
-init_checkpoint: /home/neuroai/aleksander/radstral_v6/runs/v6_2d_stage1_cont/checkpoint_final
+init_checkpoint: checkpoints/v6_2d_stage1_cont/checkpoint_final
 trust_remote_code: true
 attn_implementation: sdpa
 
 # --- Data ---
-data_2d_dir: /home/neuroai/aleksander/radstral_v6/data/sota_2d
-data_3d_dir: /home/neuroai/aleksander/radstral_v6/data/sota_3d
+data_2d_dir: data/radstral_v6/data/sota_2d
+data_3d_dir: data/radstral_v6/data/sota_3d
 train_2d_filename: train_v6.jsonl
 delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
 train_3d_filename: train_v6.jsonl
 delta_3d_pairs_filename: train_delta_3d_v4_tf.jsonl
-teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
-teacher_text_3d_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_3d_v5_bge_cxr.npy
-base_anchor_npz_path: /home/neuroai/aleksander/radstral_v6/teachers/coco_base_anchor_560.npz
-seg_manifest_path: /home/neuroai/aleksander/radstral_v6/masks/seg_v6_train.jsonl
+teacher_text_emb_path: data/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+teacher_text_3d_emb_path: data/radstral_v5/teachers/teacher_3d_v5_bge_cxr.npy
+base_anchor_npz_path: data/radstral_v6/teachers/coco_base_anchor_560.npz
+seg_manifest_path: data/radstral_v6/masks/seg_v6_train.jsonl
 image_size: 560
 short_text_prob: 0.10
 short_text_prob_3d: 0.12
@@ -28,19 +28,15 @@ paraphrase_text_prob: 0.25
 paraphrase_text_prob_3d: 0.15
 multilingual_text_prob: 0.30
 multilingual_text_prob_3d: 0.24
-hard_neg_spatial_prob: 0.50
 region_text_prob_3d: 0.20
 augment_2d: true
 augment_3d: true
 use_weighted_sampling: true
 replay_ratio: 0.08
 use_weighted_sampling_3d: true
-mri_3d_ratio: 0.09
-abdomen_3d_ratio: 0.09
 
 # --- Training (2x RTX PRO 6000 -> B_global_2d=512, B_global_3d=48 x 16 slices, B_global_seg=16) ---
-loss_mode: radstral_joint
-output_dir: /home/neuroai/aleksander/radstral_v6/runs/v6_full_stage2
+output_dir: checkpoints/v6_full_stage2
 max_steps: 850
 warmup_steps: 45
 freeze_backbones_warmup_steps: 40
@@ -81,8 +77,6 @@ domain_scoped_geom: true
 base_anchor_weight: 0.15
 rankclip_weight: 0.35
 rankclip_weight_3d: 0.25
-rankclip_temp: 0.07
-rankclip_target_temp: 0.35
 rankclip_label_blend: 0.20
 rankclip_tuple_blend: 0.25
 rankclip_teacher_blend: 0.45
@@ -93,7 +87,6 @@ modgap_weight: 0.20
 modgap_weight_3d: 0.10
 siglip_weight: 0.20
 siglip_weight_3d: 0.15
-siglip_scale: 20.0
 siglip_bias: -10.5
 siglip_bias_3d: -8.5
 max_logit_scale: 75.0
@@ -101,9 +94,7 @@ max_logit_scale: 75.0
 # --- Stage-2 LRs (R4 fix: text_lr=1.2e-5 for 3D EN/PL/ES retrieval while Base Anchor protects Flickr8k) ---
 vision_lr: 6.0e-6
 text_lr: 1.2e-5
-head_lr: 6.0e-5
 weight_decay: 0.02
-max_grad_norm: 1.0
 wise_ft_alpha: 0.85
 
 # --- Logging & Checkpointing ---

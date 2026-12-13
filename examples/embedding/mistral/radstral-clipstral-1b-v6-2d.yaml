@@ -10,25 +10,24 @@ trust_remote_code: true
 attn_implementation: sdpa
 
 # --- Data ---
-data_2d_dir: /home/neuroai/aleksander/radstral_v6/data/sota_2d
+data_2d_dir: data/radstral_v6/data/sota_2d
 train_2d_filename: train_v6.jsonl
 delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
-teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
-base_anchor_npz_path: /home/neuroai/aleksander/radstral_v6/teachers/coco_base_anchor_560.npz
-seg_manifest_path: /home/neuroai/aleksander/radstral_v6/masks/seg_v6_train.jsonl
+teacher_text_emb_path: data/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+base_anchor_npz_path: data/radstral_v6/teachers/coco_base_anchor_560.npz
+seg_manifest_path: data/radstral_v6/masks/seg_v6_train.jsonl
 image_size: 560
 short_text_prob: 0.10
 localized_short_prob: 0.20
 paraphrase_text_prob: 0.25
 multilingual_text_prob: 0.40
-hard_neg_spatial_prob: 0.50
 augment_2d: true
 use_weighted_sampling: true
 replay_ratio: 0.08
 
 # --- Training (2x RTX PRO 6000 -> B_global=1024 via GradCache + 32 multi-modal spatial masks/step) ---
 loss_mode: radstral_2d
-output_dir: /home/neuroai/aleksander/radstral_v6/runs/v6_2d_stage1
+output_dir: checkpoints/v6_2d_stage1
 max_steps: 1000
 warmup_steps: 60
 per_device_train_batch_size: 512
@@ -66,8 +65,6 @@ anti_sink_weight: 0.05
 domain_scoped_geom: true
 base_anchor_weight: 0.15
 rankclip_weight: 0.40
-rankclip_temp: 0.07
-rankclip_target_temp: 0.35
 rankclip_label_blend: 0.20
 rankclip_tuple_blend: 0.25
 rankclip_teacher_blend: 0.45
@@ -76,7 +73,6 @@ koleo_weight: 0.04
 koleo_txt_weight: 0.02
 modgap_weight: 0.22
 siglip_weight: 0.25
-siglip_scale: 20.0
 siglip_bias: -11.0
 max_logit_scale: 75.0
 

@@ -26,7 +26,13 @@ def test_a_yaml_trust_remote_code_reaches_the_model_arguments(subtests, tmp_path
             output_dir = tmp_path / script.name
             yaml = {"model_name_or_path": "org/remote", "output_dir": str(output_dir), "bf16": False, "use_cpu": True}
             yaml |= {"teacher_model": "org/teacher", "trust_remote_code": True}
-            yaml |= {"max_steps": 1, "data_root": "data", "init_checkpoint": "checkpoints/init"}
+            yaml |= {
+                "max_steps": 1,
+                "data_root": "data",
+                "data_2d_dir": "data",
+                "data_3d_dir": "data",
+                "init_checkpoint": "checkpoints/init",
+            }
             parsed = parser.parse_dict(yaml, allow_extra_keys=True)
             (model_args,) = [obj for obj in parsed if isinstance(obj, ModelArguments)]
             assert model_args.trust_remote_code is True

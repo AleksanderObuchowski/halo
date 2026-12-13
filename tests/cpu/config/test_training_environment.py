@@ -13,6 +13,8 @@ from transformers import Qwen3NextConfig, TrainerState, TrainingArguments
 
 from halo.checkpoint.format import INCOMPLETE_CHECKPOINTS_DIR_NAME, REFERENCE_CACHE_DIR_NAME, RUN_PLAN_FILE
 from halo.cli import training_methods
+from halo.configs.multimodal_alignment import ObjectiveLoopConfig
+from halo.configs.multimodal_embedding import MultimodalEmbeddingConfig
 from halo.entrypoints import script
 from halo.entrypoints.run_setup import _validate_output_dir, resume_checkpoint_from_config
 from halo.entrypoints.script import run_trainer
@@ -317,9 +319,15 @@ def _required_values(dataclass_types) -> dict:
     """The fields a script's configs refuse to construct without: the distillation teacher, and the step budget,
     data root and starting checkpoint of the multimodal stages."""
     declared = {field.name for config in dataclass_types for field in fields(config)}
-    required = {"teacher_model": "org/teacher", "data_root": "data", "init_checkpoint": "checkpoints/init"}
+    required = {
+        "teacher_model": "org/teacher",
+        "data_root": "data",
+        "data_2d_dir": "data",
+        "data_3d_dir": "data",
+        "init_checkpoint": "checkpoints/init",
+    }
     values = {name: value for name, value in required.items() if name in declared}
-    if any(config.__module__.startswith("halo.configs.multimodal_") for config in dataclass_types):
+    if any(issubclass(config, (ObjectiveLoopConfig, MultimodalEmbeddingConfig)) for config in dataclass_types):
         values["max_steps"] = 1
     return values
 

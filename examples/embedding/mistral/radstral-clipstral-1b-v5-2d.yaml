@@ -1,5 +1,4 @@
 # Radstral-1B v5 Stage-1: High-Res (560px) 2D Geometry-Aligned Post-Training (RankCLIP + Frozen BGE-M3/CXR-BERT Teacher Graph + DiffIsometry + KoLeo + ModGap + PU-SigLIP + CXR20 Prototypes)
-# Launch: bash /home/neuroai/aleksander/radstral_v5/launch_v5_stage1.sh
 
 # --- Model ---
 model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
@@ -10,7 +9,7 @@ attn_implementation: sdpa
 data_2d_dir: /ai/projects/neuroai/radstral/data/sota_2d
 train_2d_filename: train_v5.jsonl
 delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
-teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+teacher_text_emb_path: data/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
 image_size: 560
 short_text_prob: 0.15
 paraphrase_text_prob: 0.35
@@ -20,7 +19,7 @@ use_weighted_sampling: true
 
 # --- Training (2x RTX PRO 6000 -> B_global=1024 via exact distributed GradCache, ~3.53 epochs) ---
 loss_mode: radstral_2d
-output_dir: /home/neuroai/aleksander/radstral_v5/runs/v5_2d_stage1
+output_dir: checkpoints/v5_2d_stage1
 max_steps: 1000
 warmup_steps: 60
 per_device_train_batch_size: 512
@@ -49,15 +48,11 @@ use_extended_cxr_prototypes: true
 
 # --- v5 Geometric Alignment & PU-SigLIP (validated in Arm 3 micro-experiments; bias=-11.0 calibrated for B=1024) ---
 rankclip_weight: 0.50
-rankclip_temp: 0.07
-rankclip_target_temp: 0.35
-rankclip_label_blend: 0.25
 rankclip_teacher_blend: 0.50
 diff_iso_weight: 0.40
 koleo_weight: 0.06
 modgap_weight: 0.30
 siglip_weight: 0.30
-siglip_scale: 20.0
 siglip_bias: -11.0
 max_logit_scale: 45.0
 

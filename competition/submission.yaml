@@ -1,6 +1,17 @@
 # Halo Competition submission: competition/submission.yaml. You fill it in your private copy and hand it in
 # with your final code in your public fork. competition/SUBMISSION.md goes with it: the compact description
 # of your submission.
+#
+# One file for every track. Fill sections 1 to 3 and section 7 for every track, section 4 (optimization) or 5
+# (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
+# are. Section 7 also says which submission is judged.
+#
+# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
+# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
+# rerun and measure your submission after the cutoff.
+#
+# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
+# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
 
 schema: 1
 
@@ -8,116 +19,171 @@ schema: 1
 # 1. What this is                                                                               (every track)
 # ------------------------------------------------------------------------------------------------------------
 
+# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
+#   optimization    opt-<model>   make Halo train that model faster or with less memory
+#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
+# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
 track: "ft-mistral"
 
+# Best-use tracks this project also enters, one per partner platform you used:
+#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
+# They aren't separate projects. Each is judged on its own.
 partner_tracks:
   - "nebius"
 
-title: "Radstral-1B (v4): High-Res 560px Multilingual 2D+3D Radiology Clipstral (GradCache + CorLIP-PU + Nebius Token Factory 5-Model Ensemble + Video-RoPE)"
+# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
+title: "MedClipstral-1B · Joint radiograph, CT and MRI embeddings with distributed GradCache"
 
-description: "Post-training mistralai/Mistral-Multimodal-Embed-1B (Clipstral) natively inside Halo (halo/trainers/multimodal_embedding/) into Radstral-1B (v4), a high-resolution (560px), multilingual (EN/ES/PL), unified 2D radiograph and native 3D volumetric CT/MRI embedding model. Key components: (1) exact two-pass distributed GradCache (gradcache.py, B_global=1024 at 560px on 2x RTX PRO 6000) with staged per-objective backward and verified DDP gradient equivalence; (2) CorLIP-PU assertion-compatible soft targets + multilingual PathologyPrototypeLoss with PU negative prior addressing ReXGradient positive skew (explicit_normal 0 -> 23,001); (3) diverse 5-model Nebius Token Factory clinical enrichment pipeline (94,864 zero-leakage records, 43.96M tokens across Kimi-K3.1-Pro, MiniMax-M3.1-Flash, Qwen3.8-27B, GLM-5.4, DeepSeek-V4.1-Flash-1017) for explicit negations, paraphrases, hard negatives, EN/ES/PL reports, and rich 2D/3D RadDelta pairs; (4) native 16-slice 3D Video-RoPE volumetric encoding anchored by stop-grad Video2DTo3DDistillLoss and RadGenome region grounding; and (5) dev-selected modality-aware 2-stage checkpoint soup (0.25 Stage 1 + 0.75 Stage 2 on 2D/text; 1.00 Stage 2 on temporal_encoder). On strictly untouched frozen benchmarks (560px), Radstral-1B v4 reaches 0.8098 NIH14 ZS (+23.02 pp vs Base 0.5796, +3.79 pp vs MedImageInsight), 0.8559 native 3D CT-RATE AUROC (+7.86 pp vs CT-CLIP v2, 2.57x R@1), 0.8750 Flickr8k R@1 (+0.50 pp ABOVE Base — zero forgetting), #1 SOTA on external OOD VinDr-CXR (0.8943), TotalSegmentator 3D MRI (0.6335), and Multilingual EN/ES/PL OOD (0.8176 / 0.8181 / 0.8157, 0.19 pp EN-PL gap), and #1 vs external baselines on CheXpert-5 (0.8701) and LIDC-IDRI 3D (0.6885)."
+# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
+description: "thelion.ai adapted Mistral Multimodal Embed 1B in halo/trainers/multimodal_embedding. Dense patch supervision and joint image-volume training improve zero-shot chest radiograph classification and medical image-text retrieval. The released checkpoint is v14 at joint step 480."
 
+# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
+# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
+# and the submitted commit is your submission.
 base_commit: "2edfc96f20515d17341b90bbee25ac3186076df2"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
-
+# We run this from a clean checkout on the public Halo image of the release base_commit is on (1.3.0 before the
+# branch moved to 1.3.1, 1.3.1 after), on a single node, and compare with what you
+# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
+# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
+# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
+# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
+# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
+# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
+# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
+# an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python -c \"from huggingface_hub import hf_hub_download; import subprocess, sys; p = hf_hub_download('AleksanderObuchowski/Radstral-Eval-Suite', 'eval_radstral.py', repo_type='dataset'); sys.exit(subprocess.call([sys.executable, p, '--model', 'AleksanderObuchowski/Radstral-1B', '--hf_eval_repo', 'AleksanderObuchowski/Radstral-Eval-Suite', '--image_size', '560', '--seed', '42', '--output', '/tmp/radstral_eval_seed42.json']))\""
-  config: "examples/embedding/mistral/radstral-clipstral-1b-v4-full.yaml"
+  command: "python -c 'from huggingface_hub import hf_hub_download; import hashlib,os,pathlib,subprocess,sys; p=pathlib.Path(hf_hub_download(\"lion-ai/Radstral-1B-Eval\",\"eval_radstral.py\",repo_type=\"dataset\",revision=\"a9c2fc096a804d868542b19a76ef39d1baccc16c\")); assert hashlib.sha256(p.read_bytes()).hexdigest()==\"93d1450ae839aaff7fc78be4dea3ba9d717fe9c06389cdd93428d1c78ed83e85\"; subprocess.run([sys.executable,str(p),\"--model\",os.getenv(\"MODEL\",\"lion-ai/MedClipstral-1B\" if pathlib.Path(\"scripts/benchmarks/eval_radstral.py\").is_file() else \"mistralai/Mistral-Multimodal-Embed-1B\"),\"--hf_eval_repo\",\"lion-ai/Radstral-1B-Eval\",\"--image_size\",\"560\",\"--seed\",os.getenv(\"SEED\",\"42\"),\"--output\",os.getenv(\"OUTPUT\",\"/tmp/medclipstral.json\")],check=True)'"
+  config: ""
   gpus: 1
   hardware: "RTX 6000 PRO"
-  minutes: 1.5
+  minutes: 1.7
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
 # ------------------------------------------------------------------------------------------------------------
-
+# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
+# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
+# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
+# and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "NIH14 Zero-Shot Macro AUROC"
+  metric: "NIH14 zero-shot macro AUROC"
   unit: "AUROC"
-  baseline: 0.5796
-  value: 0.8098
+  baseline: 0.5796271859538566
+  value: 0.7910140485930935
   repeats: 3
-  seed: 42
-  conditions: "Strictly untouched held-out test splits (NIH14 n=2,000, RadDelta-2D 600 pairs, ROCOv2 n=1,000, Flickr8k n=500, CT-RATE 3D n=120 / 300 pairs) plus strictly unseen external 2D/3D/cross-modality/multilingual OOD cohorts (VinDr-CXR n=2,985, CheXpert-5 n=234, LIDC-IDRI 3D n=132, PadChest-GR n=558, IU-Xray n=379, TotalSegmentator 3D MRI n=116, AbdomenAtlas 3D CT n=120). Zero patient/ID overlap across all 19 dev, held-out, and external OOD manifests audited in radstral/results/tokenfactory_audit_report.json; held-out pHash/dHash Hamming <=5 deduplication and 0 exact text_long overlap on ROCOv2 audited in radstral/results/sota_final_heldout/audit_heldout_{2d,3d,general}.json. Held-out and multilingual suites evaluate both Clipstral Base and Radstral-1B v4 at matched image_size=560 (external_ood/clipstral_base.json was evaluated at native 448px, labeled below). On 1x RTX PRO 6000, v4 completes the held-out suite in ~88.2s per run (Base 560px ~121s); 3 deterministic repeats across seeds 42/43/44 yield std=0.0000 on all point estimates. Training ran on 2x RTX PRO 6000 (Stage 1: 700 steps at B_global=1024 in 333 min; Stage 2: 800 steps at B_global_2d=512 + B_global_3d=48 in 298 min)."
+  seed: 2026
+  conditions: "Fixed weights per side, paired evaluation seeds 42, 43 and 44. Both encoders at 560 px, 64 images per batch, text batches of 128, up to 256 tokens. NIH14 has 2,000 images, RadDelta 600 pairs, ROCOv2 1,000 pairs and Flickr8k 500 pairs. One RTX 6000 PRO per evaluation, two in parallel. Training on 4 B300s used seed 2026, dense restart 2027 and joint seed 2026."
+  # Every point you measured, slowdowns included, and every point your category requires. A submission that
+  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
+  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
+  # and 128k.
   points:
-    - {label: "NIH14 Zero-Shot Macro AUROC (untouched public, 560px)", baseline: 0.5796, value: 0.8098}
-    - {label: "NIH14 Sick-vs-Sick Macro AUROC (untouched public, 560px)", baseline: 0.5386, value: 0.7807}
-    - {label: "NIH14 Linear Probe Macro AUROC (untouched public, 560px)", baseline: 0.6760, value: 0.8082}
-    - {label: "RadDelta-2D Direction Acc (untouched public, 560px)", baseline: 0.5183, value: 0.8267}
-    - {label: "RadDelta-2D Sick-vs-Sick Dir Acc (untouched public, 560px)", baseline: 0.5167, value: 0.8133}
-    - {label: "RadDelta-2D Text Antisymmetry (untouched public, 560px)", baseline: 0.5433, value: 0.8183}
-    - {label: "RadDelta-2D CIR@5 Exact Hit (untouched public, 560px)", baseline: 0.0900, value: 0.2083}
-    - {label: "RadDelta-2D CIR Added-Finding P@5 (untouched public, 560px)", baseline: 0.0900, value: 0.2023}
-    - {label: "ROCOv2 Multi-Modality R@1 (untouched public, 560px)", baseline: 0.2120, value: 0.4460}
-    - {label: "ROCOv2 Multi-Modality R@5 (untouched public, 560px)", baseline: 0.4160, value: 0.7120}
-    - {label: "Flickr8k Non-Regression R@1 (untouched public, 560px)", baseline: 0.8700, value: 0.8750}
-    - {label: "Flickr8k Non-Regression R@5 (untouched public, 560px)", baseline: 0.9830, value: 0.9920}
-    - {label: "Flickr8k Non-Regression R@10 (untouched public, 560px, minor dip)", baseline: 0.9990, value: 0.9970}
-    - {label: "CT-RATE 3D Native Video-RoPE AUROC (untouched gated, 120 vol)", baseline: 0.5863, value: 0.8559}
-    - {label: "CT-RATE 3D Native Video-RoPE R@1 (untouched gated, 120 vol)", baseline: 0.0042, value: 0.2458}
-    - {label: "CT-RATE 3D Native Video-RoPE R@5 (untouched gated, 120 vol)", baseline: 0.0458, value: 0.4792}
-    - {label: "CT-RATE 3D Native RadDelta Dir (untouched gated, 300 pairs)", baseline: 0.5300, value: 0.5900}
-    - {label: "CT-RATE 2D Slice-Mean AUROC (untouched gated, 120 vol)", baseline: 0.6295, value: 0.8114}
-    - {label: "External OOD VinDr-CXR Macro AUROC (unseen, n=2985; Base 448px, 560px=0.6577)", baseline: 0.6359, value: 0.8943}
-    - {label: "External OOD CheXpert-5 Macro AUROC (unseen, n=234; Base 448px, 560px=0.5442)", baseline: 0.5062, value: 0.8701}
-    - {label: "External OOD LIDC-IDRI 3D CT Macro AUROC (unseen, n=132)", baseline: 0.3833, value: 0.6885}
-    - {label: "External OOD TotalSegmentator 3D MRI Organ AUROC (cross-modality, n=116)", baseline: 0.5890, value: 0.6335}
-    - {label: "External OOD TotalSegmentator 3D MRI I2T R@5 (cross-modality, n=116)", baseline: 0.1810, value: 0.4569}
-    - {label: "External OOD AbdomenAtlas 3D CT AUROC (unseen abdomen, n=120, regression)", baseline: 0.6572, value: 0.5966}
-    - {label: "External OOD PadChest-GR I2T R@1 (unseen, n=558; Base 448px)", baseline: 0.0036, value: 0.0789}
-    - {label: "External OOD IU-Xray I2T R@1 (unseen, n=379; Base 448px)", baseline: 0.0000, value: 0.0422}
-    - {label: "Multilingual OOD 3-Dataset Macro Avg EN (CheXpert/VinDr/LIDC, 560px)", baseline: 0.5284, value: 0.8176}
-    - {label: "Multilingual OOD 3-Dataset Macro Avg ES (CheXpert/VinDr/LIDC, 560px)", baseline: 0.5000, value: 0.8181}
-    - {label: "Multilingual OOD 3-Dataset Macro Avg PL (CheXpert/VinDr/LIDC, 560px)", baseline: 0.5017, value: 0.8157}
+    - {"label": "NIH14 zero-shot macro AUROC", "baseline": 0.5796271859538566, "value": 0.7910140485930935}
+    - {"label": "NIH14 sick vs sick AUROC", "baseline": 0.5385799799540917, "value": 0.7571478623243357}
+    - {"label": "NIH14 linear probe AUROC", "baseline": 0.6759248085698825, "value": 0.7994549889422987}
+    - {"label": "RadDelta 2D delta dir acc overall", "baseline": 0.5183333158493042, "value": 0.8299999833106995}
+    - {"label": "RadDelta 2D delta dir acc sick vs sick", "baseline": 0.5166666507720947, "value": 0.8066666722297668}
+    - {"label": "RadDelta 2D delta dir acc normal vs sick", "baseline": 0.5199999809265137, "value": 0.8533333539962769}
+    - {"label": "RadDelta 2D delta txt antisym acc overall", "baseline": 0.5433333516120911, "value": 0.8266666531562805}
+    - {"label": "RadDelta 2D delta txt antisym acc sick vs sick", "baseline": 0.5433333516120911, "value": 0.8100000023841858}
+    - {"label": "RadDelta 2D cir clinical exact set hit5", "baseline": 0.09, "value": 0.16333333333333333}
+    - {"label": "RadDelta 2D cir added finding prec5", "baseline": 0.09, "value": 0.1446666666666667}
+    - {"label": "ROCOv2 mean R@1", "baseline": 0.21200000494718552, "value": 0.4259999990463257}
+    - {"label": "ROCOv2 mean R@5", "baseline": 0.41599999368190765, "value": 0.7060000002384186}
+    - {"label": "ROCOv2 mean R@10", "baseline": 0.531499981880188, "value": 0.8030000030994415}
+    - {"label": "ROCOv2 i2t R@1", "baseline": 0.20000000298023224, "value": 0.42899999022483826}
+    - {"label": "ROCOv2 i2t R@5", "baseline": 0.40799999237060547, "value": 0.6980000138282776}
+    - {"label": "ROCOv2 i2t R@10", "baseline": 0.5199999809265137, "value": 0.8009999990463257}
+    - {"label": "ROCOv2 t2i R@1", "baseline": 0.2240000069141388, "value": 0.4230000078678131}
+    - {"label": "ROCOv2 t2i R@5", "baseline": 0.42399999499320984, "value": 0.7139999866485596}
+    - {"label": "ROCOv2 t2i R@10", "baseline": 0.5429999828338623, "value": 0.8050000071525574}
+    - {"label": "Flickr8k mean R@1", "baseline": 0.8700000047683716, "value": 0.8630000054836273}
+    - {"label": "Flickr8k mean R@5", "baseline": 0.9830000102519989, "value": 0.9880000054836273}
+    - {"label": "Flickr8k mean R@10", "baseline": 0.9990000128746033, "value": 0.9970000088214874}
+    - {"label": "Flickr8k i2t R@1", "baseline": 0.8740000128746033, "value": 0.8560000061988831}
+    - {"label": "Flickr8k i2t R@5", "baseline": 0.9860000014305115, "value": 0.9900000095367432}
+    - {"label": "Flickr8k i2t R@10", "baseline": 1.0, "value": 0.9980000257492065}
+    - {"label": "Flickr8k t2i R@1", "baseline": 0.8659999966621399, "value": 0.8700000047683716}
+    - {"label": "Flickr8k t2i R@5", "baseline": 0.9800000190734863, "value": 0.9860000014305115}
+    - {"label": "Flickr8k t2i R@10", "baseline": 0.9980000257492065, "value": 0.9959999918937683}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
 # ------------------------------------------------------------------------------------------------------------
-
 optimization:
+  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
+  # A reference row gives it (README, "Measuring an optimization").
+  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
+  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
   category: ""
+  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
+  # explain why in `dataset_reason`.
   dataset: ""
   subset: ""
   dataset_reason: ""
-  post: ""
+  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
+                    # optimization, with a link to your writeup. Recommended for your final submission.
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
-
 finetune:
-  checkpoint: "https://huggingface.co/AleksanderObuchowski/Radstral-1B"
-  recipe: "examples/embedding/mistral/radstral-clipstral-1b-v4-full.yaml"
-  command: "torchrun --nproc_per_node=2 scripts/training/multimodal_embedding.py examples/embedding/mistral/radstral-clipstral-1b-v4-2d.yaml --data_2d_dir=data/sota_2d --output_dir=runs/v4_2d_stage1 && python scripts/training/merge_radstral_soup.py --stage1 runs/v4_2d_stage1/checkpoint-525,runs/v4_2d_stage1/checkpoint_final --stage2 runs/v4_2d_stage1/checkpoint-525,runs/v4_2d_stage1/checkpoint_final --w_base 0.0 --w_stage1 0.5 --w_stage2 0.5 --output runs/v4_2d_stage1/soup_525_700 && torchrun --nproc_per_node=2 scripts/training/multimodal_embedding.py examples/embedding/mistral/radstral-clipstral-1b-v4-full.yaml --init_checkpoint=runs/v4_2d_stage1/soup_525_700 --data_2d_dir=data/sota_2d --data_3d_dir=data/sota_3d --output_dir=runs/v4_full_stage2 && python scripts/training/merge_radstral_soup.py --stage1 runs/v4_2d_stage1/checkpoint-525,runs/v4_2d_stage1/checkpoint_final --stage2 runs/v4_full_stage2/checkpoint-600,runs/v4_full_stage2/checkpoint_final --w_base 0.0 --w_stage1 0.25 --w_stage2 0.75 --output runs/radstral_v4_soup_balanced"
-  dataset: "https://huggingface.co/datasets/AleksanderObuchowski/Radstral-Train-Public"
-  dataset_code: "radstral/scripts/build_sota_2d.py,radstral/scripts/build_sota_3d.py,radstral/scripts/generate_tokenfactory_data.py,radstral/scripts/merge_v4_enriched_data.py"
+  checkpoint: "https://huggingface.co/lion-ai/MedClipstral-1B"
+                        # make it public for your final submission.
+  recipe: "examples/embedding/mistral/radstral-v14-joint.yaml"
+  command: "torchrun --master_addr=127.0.0.1 --nproc_per_node=4 scripts/training/multimodal_dense_alignment.py examples/embedding/mistral/radstral-v14-dense.yaml --output_dir=/outputs/v14short/dense --model_name_or_path=/inputs/base --dense_teacher=/inputs/teacher && torchrun --master_addr=127.0.0.1 --nproc_per_node=4 scripts/training/multimodal_dense_alignment.py examples/embedding/mistral/radstral-v14-dense.yaml --output_dir=/outputs/v14r/dense --model_name_or_path=/outputs/v14short/dense/checkpoint-210 --dense_teacher=/inputs/teacher --seed=2027 --max_steps=630 --warmup_steps=30 --save_steps=105 --vision_lr=2.2e-5 --text_lr=4.4e-5 --ema_start_fraction=0.33333334 && torchrun --master_addr=127.0.0.1 --nproc_per_node=4 scripts/training/multimodal_embedding.py examples/embedding/mistral/radstral-v14-joint.yaml --output_dir=/outputs/v14r/joint --model_name_or_path=/inputs/base --init_checkpoint=/outputs/v14r/dense/checkpoint_ema --max_steps=480 --warmup_steps=24"
+  dataset: "https://huggingface.co/datasets/lion-ai/Radstral-1B-Train"
+  dataset_code: "radstral/scripts/build_training_root.py"
   generated_with:
-    - "moonshotai/Kimi-K3.1-Pro"
-    - "MiniMaxAI/MiniMax-M3.1-Flash"
-    - "Qwen/Qwen3.8-27B"
-    - "zai-org/GLM-5.4"
-    - "deepseek-ai/DeepSeek-V4.1-Flash-1017"
-  eval_command: "python scripts/benchmarks/eval_radstral.py --model AleksanderObuchowski/Radstral-1B --hf_eval_repo AleksanderObuchowski/Radstral-Eval-Suite --image_size 560 --seed 42 --output /tmp/radstral_eval_seed42.json"
-  eval_data: "https://huggingface.co/datasets/AleksanderObuchowski/Radstral-Eval-Suite"
-  post: ""
+    - "Nebius Token Factory: moonshotai/Kimi-K3.1-Pro"
+    - "Nebius Token Factory: MiniMaxAI/MiniMax-M3.1-Flash"
+    - "Nebius Token Factory: Qwen/Qwen3.8-27B"
+    - "Nebius Token Factory: zai-org/GLM-5.4"
+    - "Nebius Token Factory: deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    - "Local vLLM: Qwen3.6-35B-A3B-FP8"
+  eval_command: "python scripts/benchmarks/eval_radstral.py --model \"${MODEL:-lion-ai/MedClipstral-1B}\" --hf_eval_repo lion-ai/Radstral-1B-Eval --image_size 560 --seed \"${SEED:-42}\" --output \"${OUTPUT:-/tmp/medclipstral.json}\""
+  eval_data: "https://huggingface.co/datasets/lion-ai/Radstral-1B-Eval"
+  post: "https://x.com/AlexObuchowski/status/2132205193521410113"
+                        # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
-
+# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
+# much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Nebius Token Factory OpenAI-compatible inference API (https://api.tokenfactory.nebius.com/v1/) powering a diverse 5-model frontier radiology synthetic data ensemble (moonshotai/Kimi-K3.1-Pro 26,560 reqs, MiniMaxAI/MiniMax-M3.1-Flash 16,847 reqs, Qwen/Qwen3.8-27B 16,723 reqs, zai-org/GLM-5.4 9,255 reqs, deepseek-ai/DeepSeek-V4.1-Flash-1017 2,134 reqs; 94,864 total output records, 43,959,518 total tokens = 30.76M prompt + 13.20M completion, 99.99% success) strictly on training splits (zero leakage across all 19 dev, held-out, and external OOD manifests audited in radstral/results/tokenfactory_audit_report.json). Used across 4 anti-mode-collapse clinical tasks with randomized persona/structure/temperature sampling: (1) 35,000 ReXGradient explicit-negation extractions + paraphrases + counterfactual hard negatives (together with deterministic negation fixes shifting explicit_normal 0 -> 23,001, accompanied by +4.66 pp on unseen VinDr-CXR to #1 SOTA 0.8943, with +18.28 pp Atelectasis & +13.10 pp Cardiomegaly); (2) 16,000 2D multilingual ES/PL clinical reports + language-matched hard negatives (ES unique_ratio=0.9531 / distinct-3=0.4100; PL unique_ratio=0.9890 / distinct-3=0.4753; accompanied by +20.26 pp on CheXpert Polish to 0.8715 and #1 SOTA in EN/ES/PL with 0.19 pp EN-PL gap); (3) 8,869 3D CT/MRI enrichments covering 99.94% of all 3D volumes (>=99.92% unique strings across paraphrases/ES/PL/hard negatives; accompanied by +19.98 pp on TotalSegmentator 3D MRI cross-modality AUROC to #1 SOTA 0.6335); and (4) 34,995 rich longitudinal 2D (24,995) + 3D (10,000) RadDelta descriptions (accompanied by +4.17 pp CIR@5 over v3 to 0.2083)."
-  url: "https://api.tokenfactory.nebius.com/v1/"
+  used: "Nebius Token Factory provided five models for multilingual paraphrases, finding descriptions and hard negatives. Modal provided one four-B300 node for both stages, approximately 5 h 43 min including recovery."
+  url: "https://huggingface.co/spaces/lion-ai/MedClipstral"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-
+# WHICH SUBMISSION IS JUDGED. READ THIS.
+#   - One submission per track is judged for places, for the whole competition.
+#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
+#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
+#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
+#     required.
+#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
+#     keeps the time it first saw it, so push your final version as soon as the work is done.
+#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
+#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
+#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
 final_review: false
+# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
+# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
+# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
+# the sessions you used for this submission.
+#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
+#   2. Compress: tar -czf trajectories.tar.gz trajectories/
+#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
+#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
+#      for example trajectories.tar.gz.
 trajectories: []
 builds_on:
   - "https://huggingface.co/mistralai/Mistral-Multimodal-Embed-1B"
@@ -126,56 +192,47 @@ builds_on:
   - "https://huggingface.co/datasets/eltorio/ROCOv2-radiology"
   - "https://huggingface.co/datasets/rajpurkarlab/ReXGradient-160K"
   - "https://huggingface.co/datasets/ibrahimhamamci/CT-RATE"
-  - "https://huggingface.co/datasets/ibrahimhamamci/RadGenome-ChestCT"
   - "https://huggingface.co/datasets/jxie/flickr8k"
   - "https://github.com/Deepwise-AILab/ChestX-Det-Dataset"
   - "https://figshare.com/articles/dataset/The_dataset_of_FracAtlas/22363012"
   - "https://figshare.com/articles/dataset/GRAZPEDWRI-DX/14825193"
-writeup: "https://huggingface.co/spaces/AleksanderObuchowski/Radstral-1B-Report"
+  - "https://huggingface.co/microsoft/rad-dino"
+  - "https://arxiv.org/abs/2101.06983"
+  - "https://huggingface.co/datasets/axiong/pmc_oa"
+  - "https://huggingface.co/datasets/ariG23498/coco2017"
+  - "https://huggingface.co/datasets/phiyodr/coco2017"
+  - "https://huggingface.co/datasets/cat-state/mscoco-1st-caption"
+  - "https://huggingface.co/datasets/MedOtter/ChestX-Det"
+  - "https://huggingface.co/datasets/MedOtter/amos22-ct-dataset"
+  - "https://huggingface.co/datasets/MedOtter/amos22-mri-dataset"
+  - "https://huggingface.co/datasets/AbdomenAtlas/AbdomenAtlas3.0Mini"
+  - "https://huggingface.co/datasets/YongchengYAO/TotalSegmentator-MR-Lite"
+  - "https://huggingface.co/datasets/RadGenome/RadGenome-ChestCT"
+  - "https://huggingface.co/datasets/WuBiao/BHSD"
+  - "https://huggingface.co/datasets/architojha/medpix-2.0-dataset"
+  - "https://openi.nlm.nih.gov/faq"
+  - "https://www.kaggle.com/datasets/yoctoman/shcxr-lung-mask"
+writeup: "https://huggingface.co/spaces/lion-ai/MedClipstral"
+                    # without signing in. Required with final_review: true. Keep it online until results
+                    # are out. Cover: what you did and why, method, results, how to
+                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
+                    # a "Platforms used" section.
 artifacts:
-  - "radstral/results/sota_final_heldout/radstral_v4_seed42.json"
-  - "radstral/results/sota_final_heldout/radstral_v4_seed43.json"
-  - "radstral/results/sota_final_heldout/radstral_v4_seed44.json"
-  - "radstral/results/sota_final_heldout/base_560_seed42.json"
-  - "radstral/results/sota_final_heldout/base_560_seed43.json"
-  - "radstral/results/sota_final_heldout/base_560_seed44.json"
-  - "radstral/results/sota_final_heldout/radstral_v3_heldout_seed42.json"
-  - "radstral/results/sota_final_heldout/audit_heldout_2d.json"
-  - "radstral/results/sota_final_heldout/audit_heldout_3d.json"
-  - "radstral/results/sota_final_heldout/audit_heldout_general.json"
-  - "radstral/results/heldout_test/medimageinsight_heldout.json"
-  - "radstral/results/heldout_test/medsiglip_public.json"
-  - "radstral/results/heldout_test/biomedclip_public.json"
-  - "radstral/results/external_ood/radstral_v4_soup_balanced_560.json"
-  - "radstral/results/external_ood/radstral_v3_soup_balanced_560.json"
-  - "radstral/results/external_ood/clipstral_base.json"
-  - "radstral/results/external_ood/medsiglip.json"
-  - "radstral/results/external_ood/medimageinsight.json"
-  - "radstral/results/external_ood/biomedclip.json"
-  - "radstral/results/external_ood/ct_clip_v2_heldout_3d.json"
-  - "radstral/results/external_ood/merlin_heldout_3d.json"
-  - "radstral/results/external_ood_ext/radstral_v4_soup_balanced_560.json"
-  - "radstral/results/external_ood_ext/radstral_v3_soup_balanced_560.json"
-  - "radstral/results/external_ood_ext/clipstral_base.json"
-  - "radstral/results/external_ood_ext/biomedclip.json"
-  - "radstral/results/external_ood_ext/medsiglip.json"
-  - "radstral/results/external_ood_ext/medimageinsight.json"
-  - "radstral/results/external_ood_ext/merlin_abdomen_atlas_heldout.json"
-  - "radstral/results/multilingual_ood/radstral_v4.json"
-  - "radstral/results/multilingual_ood/radstral_v3.json"
-  - "radstral/results/multilingual_ood/clipstral_base.json"
-  - "radstral/results/multilingual_ood/medsiglip.json"
-  - "radstral/results/multilingual_ood/medimageinsight.json"
-  - "radstral/results/multilingual_ood/biomedclip.json"
-  - "radstral/results/tokenfactory_audit_report.json"
-  - "radstral/figures/fig1_external_ood_leaderboard.png"
-  - "radstral/figures/fig2_multilingual_ood_en_es_pl.png"
-  - "radstral/figures/fig3_vindr_root_cause_fix.png"
-  - "radstral/figures/fig4_tokenfactory_diversity_and_balance.png"
+  - "radstral/results/v14_halo/base-42.json"
+  - "radstral/results/v14_halo/base-43.json"
+  - "radstral/results/v14_halo/base-44.json"
+  - "radstral/results/v14_halo/v14-42.json"
+  - "radstral/results/v14_halo/v14-43.json"
+  - "radstral/results/v14_halo/v14-44.json"
+  - "radstral/results/v14_halo/README.md"
 agents:
-  - {name: "Antigravity (T3 Code)", model: "gemini-4-neon"}
-  - {name: "Claude Code (Read-Only Review)", model: "claude-opus-5-5"}
-  - {name: "Codex (Data Builders)", model: "gpt-6.2-sol"}
-notes: "run.command works on BOTH unmodified base_commit (2edfc96f) and work branch with zero tokens (~1.5 min for v4, ~2.0 min for Base on 1x RTX PRO 6000) by fetching the self-contained eval_radstral.py runner from AleksanderObuchowski/Radstral-Eval-Suite and writing to /tmp/radstral_eval_seed42.json without dirtying the repo. Swap --model mistralai/Mistral-Multimodal-Embed-1B and --seed 42/43/44 to verify all 3 deterministic repeat runs at matched 560px. Disclosure: all design ablations and modality-aware soup weights were selected strictly on dev splits (radstral/results/sota_dev/); after freezing Radstral-1B v4, all 4 evaluation suites (Held-Out, External 2D/3D OOD, Extended 3D MRI/Abdomen OOD, Multilingual EN/ES/PL OOD) were run without re-tuning. Zero patient/ID leakage across all 19 dev, held-out, and external OOD manifests is programmatically audited in radstral/results/tokenfactory_audit_report.json, and held-out deduplication is audited in radstral/results/sota_final_heldout/audit_heldout_{2d,3d,general}.json. Gated datasets (ReXGradient-160K, CT-RATE, RadGenome-ChestCT) are excluded from Radstral-Train-Public per their DUAs and reproduced locally via radstral/scripts/build_sota_{2d,3d}.py + generate_tokenfactory_data.py + merge_v4_enriched_data.py."
-limitations: "On external AbdomenAtlas 3D CT (out-of-domain abdominal lesions; 3D training is chest-dominated), Radstral-1B v4 3D classification AUROC (0.5966; 2d_mean_24 0.6238) trails Clipstral Base (0.6572), abdominal-pretrained Merlin (0.6311), MedSigLIP (0.6824), and MedImageInsight (0.6929), though Radstral-1B v4 3D T2I retrieval (0.025/0.100/0.167) beats Merlin (0.008/0.058/0.125). Microsoft MedImageInsight (~3.79M medical images, ~1.83M proprietary) remains higher on held-out NIH14 Linear Probe (0.8229 vs 0.8082), ROCOv2 R@1 (0.4995 vs 0.4460; BiomedCLIP 0.5575), PadChest-GR I2T R@1 (0.1093 vs 0.0789), and IU-Xray I2T R@1 (0.0739 vs 0.0422; v4 ties MedSigLIP at 0.0422). Compared to our earlier EN-only Radstral v3, v4 trades slightly lower scores on CT-RATE 3D AUROC (0.8559 vs 0.8587), CT-RATE 3D R@5 (0.4792 vs 0.5458), CT-RATE 3D R@10 (0.6542 vs 0.7125), 3D Delta Dir (0.5900 vs 0.6900), ROCOv2 R@1/R@5 (0.4460/0.7120 vs 0.4580/0.7250), RadDelta AntiS (0.8183 vs 0.8250), NIH14 SvS (0.7807 vs 0.7818), CheXpert-5 EN (0.8701 vs 0.8786), IU-Xray (0.0422 vs 0.0528), and TotalSeg T2I R@5 (0.4569 vs 0.4914) in exchange for large gains on VinDr-CXR (+4.66 pp), TotalSeg MRI AUROC (+19.98 pp), CIR@5 (+4.17 pp), Flickr8k retention, and Multilingual EN/ES/PL (+11.11 pp PL macro avg). On CT-RATE 3D, v4's 2D slice-mean Delta Dir is 0.4833 (below chance and Base 0.5233). Because v3->v4 jointly changes ReXGradient negation labels, PU prior, and Token Factory data, per-component attributions are correlational rather than single-variable ablations. On Flickr8k non-regression (560px), R@1 (+0.50 pp) and R@5 (+0.90 pp) improve over Base while R@10 dips -0.20 pp (0.9990 -> 0.9970). On untouched NIH14, 13/14 classes have positives post-dedup (Hernia absent); on untouched CT-RATE 3D, 17/18 classes improve while Bronchiectasis dips -2.92 pp (0.7723 -> 0.7431). Gated datasets require HF access and are excluded from Radstral-Train-Public. Upstream ROCOv2 and CT-RATE carry CC-BY-NC-SA-4.0 licenses. Research model only; not cleared for clinical diagnosis."
-extra: {model: "mistralai/Mistral-Multimodal-Embed-1B"}
+  - {"name": "Antigravity (T3 Code)", "model": "gemini-4-neon"}
+  - {"name": "Claude Code (Read-Only Review)", "model": "claude-opus-5-5"}
+  - {"name": "Codex (Data Builders)", "model": "gpt-6.2-sol"}
+  - {"name": "Codex (T3 Code)", "model": "gpt-6.3-astra"}
+notes: "The first invocation used an 840-step schedule and was interrupted after step 221. Keep checkpoint 210 only. Restart from its weights with a fresh optimizer, then use dense EMA for joint training. See radstral/results/v14_halo/README.md. The pinned evaluator has the same SHA-256 as the submitted script. MODEL overrides checkout-based model selection, SEED selects the evaluation seed. Warm evaluations took about 46 seconds, the first model download and run about 101 seconds."
+limitations: "Both data packages require access approval. The training inventory omits restricted files and some generated text. Full replay needs separate source agreements. The reported paired rerun used authorized access. Anonymous evaluation is currently blocked. Flickr8k R@1 and R@10 declined. Cross-patient change pairs do not establish longitudinal performance. Research only."
+# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
+# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
+# Every value under `extra` is a quoted string.
+extra: {"model": "mistralai/Mistral-Multimodal-Embed-1B"}

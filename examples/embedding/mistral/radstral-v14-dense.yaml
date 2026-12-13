@@ -29,11 +29,8 @@ counterfactual_weight: 0.25
 slice_replay_weight: 0.15
 delta_weight: 0.5
 logging_steps: 10
-grad_cache_chunk_size: 32
-vision_lr: 2.5e-05
 text_lr: 5.0e-05
 batch_size_delta: 16
-report_to: none
 batch_size_grounding: 8
 batch_size_counterfactual: 8
 batch_size_slice_replay: 4

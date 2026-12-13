@@ -25,6 +25,7 @@ TRAINING_ROOT = REPO_ROOT / "scripts" / "training"
 _SCRIPT_RULES = (
     ("examples/sft", "", "sft.py"),
     ("examples/classification", "", "classification.py"),
+    ("examples/embedding/mistral", "radstral-v14-dense", "multimodal_dense_alignment.py"),
     ("examples/embedding/mistral", "radstral-dense-alignment", "multimodal_dense_alignment.py"),
     ("examples/embedding/mistral", "radstral-temporal-alignment", "multimodal_temporal_alignment.py"),
     ("examples/embedding/mistral", "radstral-", "multimodal_embedding.py"),

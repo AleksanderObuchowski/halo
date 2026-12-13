@@ -23,7 +23,6 @@ max_steps: 480
 warmup_steps: 24
 per_device_train_batch_size: 128
 grad_cache_chunk_size: 32
-batch_size_delta: 16
 delta_weight: 0.65
 cir_weight: 1.4
 hard_neg_weight: 0.35
@@ -45,7 +44,6 @@ max_grad_norm: 2.0
 vision_lr: 8.0e-06
 text_lr: 2.0e-05
 head_lr: 0.0001
-report_to: none
 logging_steps: 10
 save_steps: 120
 batch_size_delta_3d: 3

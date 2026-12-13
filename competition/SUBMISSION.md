@@ -76,4 +76,4 @@ On **AbdomenAtlas 3D CT** (out-of-domain abdominal lesions; 3D training is chest
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @AleksanderObuchowski, 2026-12-13

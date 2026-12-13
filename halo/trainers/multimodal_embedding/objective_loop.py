@@ -1,4 +1,4 @@
-"""Single-process optimizer loop that accumulates gradients from an ordered list of objectives each step."""
+"""Optimizer loop that accumulates gradients from an ordered list of objectives each step."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from typing import Any, Protocol, TextIO
 
 import numpy as np
 import torch
+import torch.distributed as dist
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
@@ -24,6 +25,20 @@ logger = logging.getLogger(__name__)
 
 HISTORY_FILENAME = "train_history.jsonl"
 RUN_CONFIG_FILENAME = "run_config.json"
+
+
+def average_gradients(params: list[nn.Parameter]) -> None:
+    """Average after all objectives. Some ranks may have no examples for an auxiliary head."""
+    if not dist.is_initialized() or dist.get_world_size() == 1:
+        return
+    used = torch.tensor([p.grad is not None for p in params], dtype=torch.int32, device=params[0].device)
+    dist.all_reduce(used, op=dist.ReduceOp.MAX)
+    for p, active in zip(params, used.tolist(), strict=True):
+        if active:
+            if p.grad is None:
+                p.grad = torch.zeros_like(p)
+            dist.all_reduce(p.grad)
+            p.grad.div_(dist.get_world_size())
 
 
 class Objective(Protocol):
@@ -229,6 +244,7 @@ class ObjectiveLoop:
                 if tracker is not None:
                     tracker.record(objective.name)
 
+            average_gradients(self._tracked_params)
             norms = {
                 group.name: float(torch.nn.utils.clip_grad_norm_(group.params, group.max_norm).item())
                 for group in self.clip_groups
@@ -237,6 +253,14 @@ class ObjectiveLoop:
             if all(math.isfinite(norm) for norm in norms.values()):
                 nonfinite_streak = 0
                 self.optimizer.step()
+                if dist.is_initialized() and dist.get_world_size() > 1 and (step == 1 or step % 100 == 0):
+                    with torch.no_grad():
+                        probe = torch.stack([p.flatten()[0].float() for p in self._tracked_params])
+                        ref = probe.clone()
+                        dist.broadcast(ref, src=0)
+                        if not torch.equal(ref, probe):
+                            raise RuntimeError("Parameters diverged between dense workers")
+                        logger.info("Step %s rank %s parameter probe OK", step, dist.get_rank())
                 if self.after_optimizer_step is not None:
                     self.after_optimizer_step()
                 if self.ema is not None and self.ema_model is not None and step >= self.ema_start_step:

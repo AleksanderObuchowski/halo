@@ -10,12 +10,13 @@ from typing import Any
 
 import numpy as np
 import torch
+import torch.distributed as dist
 import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
 
 from halo.configs.multimodal_alignment import DenseAlignmentConfig
-from halo.trainers.multimodal_embedding.clipstral import encode_texts
+from halo.trainers.multimodal_embedding.clipstral import all_gather_objects_flat, encode_texts
 from halo.trainers.multimodal_embedding.dense_features import DenseVisionFeatures, encode_images_dense
 from halo.trainers.multimodal_embedding.dense_regularizers import (
     DenseSpatialAdapters,
@@ -178,6 +179,23 @@ class ContrastiveObjective:
         image_embeds, text_embeds, hard_negative_embeds, proto_pos, proto_neg = self._embed_without_grad(
             images, texts, hard_negative_texts, chunks
         )
+        local_metas = metas
+        world = dist.get_world_size() if dist.is_initialized() else 1
+        if world > 1:
+
+            def gather(x: torch.Tensor) -> torch.Tensor:
+                out = x.new_empty((world * len(x), *x.shape[1:]))
+                dist.all_gather_into_tensor(out, x.contiguous())
+                return out
+
+            image_embeds = gather(image_embeds)
+            text_embeds = gather(text_embeds)
+            hard_negative_embeds = gather(hard_negative_embeds)
+            hard_negative_mask = gather(hard_negative_mask)
+            metas = all_gather_objects_flat(metas)
+            if proto_pos is not None and proto_neg is not None:
+                dist.broadcast(proto_pos, src=0)
+                dist.broadcast(proto_neg, src=0)
         image_embeds.requires_grad_(True)
         text_embeds.requires_grad_(True)
         hard_negative_embeds.requires_grad_(True)
@@ -228,6 +246,17 @@ class ContrastiveObjective:
             )
             (cfg.corlip_weight * scale_loss).backward()
 
+        if world > 1:
+            # The full batch loss is replicated. Undo the later parameter-gradient average
+            # only for cached gradients from this rank's examples, never for logit_scale.
+            def local_grad(g: torch.Tensor) -> torch.Tensor:
+                return g.chunk(world)[dist.get_rank()] * world
+
+            image_grad = local_grad(image_grad)
+            text_grad = local_grad(text_grad)
+            if hard_negative_grad is not None:
+                hard_negative_grad = local_grad(hard_negative_grad)
+            metas = local_metas
         dense_metrics = _MetricMeans()
         log_diagnostics = step == 1 or step % cfg.logging_steps == 0
         for start, end in chunks:

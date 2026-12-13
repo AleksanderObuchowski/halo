@@ -1096,6 +1096,14 @@ class RadstralContrastiveTrainer:
             if not math.isfinite(grad_norm):
                 raise FloatingPointError(f"Non-finite gradient norm at step {step + 1}")
             optimizer.step()
+            if self.world_size > 1 and (step == 0 or (step + 1) % 100 == 0):
+                with torch.no_grad():
+                    probe = torch.stack([p.flatten()[0].float() for p in raw_model.parameters() if p.requires_grad])
+                    ref = probe.clone()
+                    dist.broadcast(ref, src=0)
+                    if not torch.equal(ref, probe):
+                        raise RuntimeError("Parameters diverged between joint workers")
+                    logger.info("Step %s rank %s parameter probe OK", step + 1, self.rank)
 
             with torch.no_grad():
                 raw_model.logit_scale.clamp_(min=0.0, max=math.log(cfg.max_logit_scale))

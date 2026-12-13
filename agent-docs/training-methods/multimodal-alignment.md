@@ -7,7 +7,19 @@ Two stages post-train Clipstral (`mistralai/Mistral-Multimodal-Embed-1B`), an im
 | Dense alignment | `DenseAlignmentTrainer` | `scripts/training/multimodal_dense_alignment.py` | vision tower, text tower, projections, logit scale |
 | Temporal alignment | `TemporalAlignmentTrainer` | `scripts/training/multimodal_temporal_alignment.py` | `temporal_encoder.*` |
 
-Both trainers live in `halo/trainers/multimodal_embedding/` and run in one process on one GPU. The contrastive batch is one global batch, so a multi-rank launch raises instead of changing the recipe. The scripts refuse every parallelism size and `use_peft`.
+Dense alignment supports data parallelism with one process per GPU. Each rank computes the contrastive loss over the same gathered batch and replays its own examples. Auxiliary objectives use local batches. Gradients are averaged once before clipping. Temporal alignment still requires one GPU.
+
+### Radstral v14
+
+Run these commands from the repository root with the prepared dataset under `data/radstral`. The joint trainer resolves the mask paths relative to the manifest, so place a link to the segmentation manifest at the data root. The second stage fine-tunes the vision, text and temporal towers together from the dense EMA checkpoint.
+
+```bash
+ln -s manifests/seg.jsonl data/radstral/seg.jsonl
+torchrun --standalone --nproc_per_node=4 scripts/training/multimodal_dense_alignment.py examples/embedding/mistral/radstral-v14-dense.yaml
+torchrun --standalone --nproc_per_node=4 scripts/training/multimodal_embedding.py examples/embedding/mistral/radstral-v14-joint.yaml
+```
+
+The global image-text batch is 1024 in the first stage and 512 in the second. The joint stage also processes 64 volumes per step. Intermediate checkpoints contain model weights and processor files only.
 
 ## Data root
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Stage 1 of the Radstral recipe: dense 2D image-text alignment of Clipstral on one GPU.
+"""Stage 1 of the Radstral recipe: dense 2D image-text alignment of Clipstral on one or more GPUs.
 
 Launch via the Halo CLI:
     halo launch multimodal-dense-alignment examples/embedding/mistral/radstral-dense-alignment.yaml

@@ -80,7 +80,7 @@ GROUNDING_CHEST_RATIO = 0.65
 
 
 def single_process_device(stage: str) -> torch.device:
-    """The stages keep one global batch on one GPU; a multi-rank launch would silently change the recipe."""
+    """Temporal alignment keeps one global batch on one GPU; a multi-rank launch would silently change the recipe."""
     if dist.is_available() and dist.is_initialized() and dist.get_world_size() > 1:
         raise ValueError(
             f"{stage} runs in one process on one GPU; launch one process per seed instead of several ranks."
@@ -137,7 +137,11 @@ def weighted_batches(
     name: str,
 ) -> Iterator[list[dict[str, Any]]]:
     """Endless stream of batches drawn with replacement according to ``weights``."""
-    sampler = DistributedWeightedSampler(weights, num_replicas=1, rank=0, seed=seed, global_batch_size=batch_size)
+    world = dist.get_world_size() if dist.is_initialized() else 1
+    rank = dist.get_rank() if dist.is_initialized() else 0
+    sampler = DistributedWeightedSampler(
+        weights, num_replicas=world, rank=rank, seed=seed, global_batch_size=batch_size * world
+    )
     loader = DataLoader(
         dataset,
         batch_size=batch_size,
@@ -169,10 +173,14 @@ class DenseAlignmentTrainer:
         """Run the stage and write ``checkpoint_final`` and, if averaging, ``checkpoint_ema``."""
         cfg = self.config
         seed_everything(cfg.seed)
-        device = single_process_device("Dense alignment")
+        world = dist.get_world_size() if dist.is_initialized() else 1
+        rank = dist.get_rank() if dist.is_initialized() else 0
+        device = torch.device("cuda", torch.cuda.current_device())
+        logger.info("Dense rank=%s world=%s global_batch=%s", rank, world, world * cfg.per_device_train_batch_size)
         output_dir = Path(cfg.output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / RUN_CONFIG_FILENAME).write_text(cfg.to_json_string(), encoding="utf-8")
+        if rank == 0:
+            (output_dir / RUN_CONFIG_FILENAME).write_text(cfg.to_json_string(), encoding="utf-8")
 
         model, tokenizer, processor = load_clipstral(
             self.model_name_or_path,
@@ -242,6 +250,10 @@ class DenseAlignmentTrainer:
             adapters=adapters,
             dense_teacher=dense_teacher,
         )
+        if world > 1:
+            for param in backbone_params + helper_params:
+                dist.broadcast(param.detach(), src=0)
+            seed_everything(cfg.seed + rank)
         objectives = self._build_objectives(ctx, captioner, coordinate_head)
         logger.info(
             "Dense alignment: %d steps, seed %d, objectives: %s",
@@ -250,11 +262,23 @@ class DenseAlignmentTrainer:
             ", ".join(objective.name for objective in objectives),
         )
 
+        updates = 0
+
         def clamp_logit_scale() -> None:
+            nonlocal updates
+            updates += 1
             with torch.no_grad():
                 model.logit_scale.clamp_(max=math.log(MAX_LOGIT_SCALE))
+            if rank == 0 and cfg.save_steps >= 1 and updates % int(cfg.save_steps) == 0 and updates < cfg.max_steps:
+                save_clipstral_checkpoint(
+                    model,
+                    output_dir / f"checkpoint-{updates}",
+                    tokenizer=tokenizer,
+                    processor=processor,
+                    extra_state={"updates": updates, "seed": cfg.seed, "stage": "dense_alignment"},
+                )
 
-        ema = StateDictEma(cfg.ema_decay) if cfg.ema_decay > 0 else None
+        ema = StateDictEma(cfg.ema_decay) if cfg.ema_decay > 0 and rank == 0 else None
         history = ObjectiveLoop(
             objectives=objectives,
             optimizer=optimizer,
@@ -270,9 +294,11 @@ class DenseAlignmentTrainer:
             ema_model=model if ema is not None else None,
             ema_start_step=cfg.ema_start_step,
             after_optimizer_step=clamp_logit_scale,
-            history_path=output_dir / HISTORY_FILENAME,
+            history_path=output_dir / HISTORY_FILENAME if rank == 0 else None,
         ).run()
 
+        if rank != 0:
+            return history
         run_state = {"step": cfg.max_steps, "seed": cfg.seed, "stage": "dense_alignment"}
         save_clipstral_checkpoint(
             model, output_dir / "checkpoint_final", tokenizer=tokenizer, processor=processor, extra_state=run_state

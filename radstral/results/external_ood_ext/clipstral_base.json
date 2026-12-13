@@ -1,0 +1,1571 @@
+{
+  "config": {
+    "model": "base",
+    "checkpoint_files_sha256": {
+      "config.json": "f8306d1cbdb96398bb60968cc9077f50b6b398c1a3d8c4812493248249b6fe65",
+      "configuration_mistral_contrastive.py": "1e66800303b96941504458cb4704c9e658d7d9439795ae58810c538206d4b5b5",
+      "image_processing_mistral_contrastive.py": "a0a3f9da6d57882ee85efdec879272e693d066b1a715d577bdfa0ada270e5098",
+      "image_transforms.py": "b1c0e9097bd99bc61200b321c97d3154fb962a88f34d7a4f5a7028ef0230fd45",
+      "model.safetensors": "e1ce98fbbe92b6110f5ce54a6e3dcc80d045f0b85409c63fae2358eb36e00641",
+      "modeling_mistral_contrastive.py": "bfffb4d59837780fb2ba188c673549ba1bffa16d583c9e9a8692fd2d233457fe",
+      "processing_mistral_contrastive.py": "1cff7ac300e0499c9448411250bb31faf490aa928a900d37d9cc49a649f2f93e"
+    },
+    "clipstral_tokenizer_revision": "bfdaf7bd6fd65a1c3c5cbb3cecf884ce153751ff",
+    "baseline_checkpoint": null,
+    "biomedclip_tokenizer_revision": null,
+    "clipstral_image_size": 560,
+    "frames": [
+      24
+    ],
+    "batch_size": 16,
+    "volume_batch_size": 1,
+    "seed": 42,
+    "bootstrap_replicates": 1000,
+    "torch_version": "2.11.0+cu130",
+    "transformers_version": "5.24.1"
+  },
+  "datasets": {
+    "totalseg_mri_heldout": {
+      "manifest_sha256": "bff5376f2be558675e42f973b903473f93b9005921162065453270b4be3c9f36",
+      "stats_sha256": "aa0a1bd0f9dc19b6e4765595c913ee51464da9857005ce46beeab32df36fcd0f",
+      "modes": {
+        "3d_24": {
+          "retrieval_en": {
+            "n": 116,
+            "groups": 116,
+            "gallery": "fixed for bootstrap",
+            "recall": {
+              "i2t_r@1": {
+                "recall": 0.06896551724137931,
+                "ci95": [
+                  0.02586206896551724,
+                  0.1206896551724138
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@5": {
+                "recall": 0.1810344827586207,
+                "ci95": [
+                  0.11206896551724138,
+                  0.25862068965517243
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@10": {
+                "recall": 0.23275862068965517,
+                "ci95": [
+                  0.15517241379310345,
+                  0.31896551724137934
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@1": {
+                "recall": 0.0603448275862069,
+                "ci95": [
+                  0.017241379310344827,
+                  0.10366379310344807
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@5": {
+                "recall": 0.3017241379310345,
+                "ci95": [
+                  0.21551724137931033,
+                  0.3879310344827586
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@10": {
+                "recall": 0.33620689655172414,
+                "ci95": [
+                  0.2413793103448276,
+                  0.4224137931034483
+                ],
+                "valid_bootstraps": 1000
+              }
+            }
+          },
+          "encoding": "3d",
+          "frames": 24,
+          "classification": {
+            "n": 116,
+            "groups": 116,
+            "macro": {
+              "primary_min_5_pos_and_neg": {
+                "auroc": 0.5890203704373335,
+                "evaluable_labels": 50,
+                "requested_labels": 50,
+                "ci95": [
+                  0.5388584477309712,
+                  0.6449238153051648
+                ],
+                "valid_bootstraps": 999
+              },
+              "all": {
+                "auroc": 0.5890203704373335,
+                "evaluable_labels": 50,
+                "requested_labels": 50,
+                "ci95": [
+                  0.5388584477309712,
+                  0.6449238153051648
+                ],
+                "valid_bootstraps": 999
+              }
+            },
+            "per_class": {
+              "spleen": {
+                "auroc": 0.5880566801619433,
+                "positive": 78,
+                "negative": 38,
+                "unknown": 0,
+                "ci95": [
+                  0.4578097767754189,
+                  0.7064859913211013
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right kidney": {
+                "auroc": 0.8017267961763799,
+                "positive": 69,
+                "negative": 47,
+                "unknown": 0,
+                "ci95": [
+                  0.7121505091175028,
+                  0.8834540636565306
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left kidney": {
+                "auroc": 0.7728575979611342,
+                "positive": 73,
+                "negative": 43,
+                "unknown": 0,
+                "ci95": [
+                  0.6785579004329004,
+                  0.863502062969014
+                ],
+                "valid_bootstraps": 1000
+              },
+              "gallbladder": {
+                "auroc": 0.5876319758672699,
+                "positive": 51,
+                "negative": 65,
+                "unknown": 0,
+                "ci95": [
+                  0.4781673080006413,
+                  0.6897599384082658
+                ],
+                "valid_bootstraps": 1000
+              },
+              "liver": {
+                "auroc": 0.656025824964132,
+                "positive": 82,
+                "negative": 34,
+                "unknown": 0,
+                "ci95": [
+                  0.5426520088613584,
+                  0.7654027810957159
+                ],
+                "valid_bootstraps": 1000
+              },
+              "stomach": {
+                "auroc": 0.6688333903523777,
+                "positive": 79,
+                "negative": 37,
+                "unknown": 0,
+                "ci95": [
+                  0.5635356158213214,
+                  0.7755645960465238
+                ],
+                "valid_bootstraps": 1000
+              },
+              "pancreas": {
+                "auroc": 0.6183368869936035,
+                "positive": 67,
+                "negative": 49,
+                "unknown": 0,
+                "ci95": [
+                  0.506663043478261,
+                  0.7263903560250391
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right adrenal gland": {
+                "auroc": 0.8575268817204301,
+                "positive": 62,
+                "negative": 54,
+                "unknown": 0,
+                "ci95": [
+                  0.7799858420268256,
+                  0.9257708096807244
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left adrenal gland": {
+                "auroc": 0.803833483078766,
+                "positive": 63,
+                "negative": 53,
+                "unknown": 0,
+                "ci95": [
+                  0.7114381520119226,
+                  0.8878299512987011
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left lung": {
+                "auroc": 0.7133082449538146,
+                "positive": 79,
+                "negative": 37,
+                "unknown": 0,
+                "ci95": [
+                  0.6137551410577726,
+                  0.8101693385932516
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right lung": {
+                "auroc": 0.871604938271605,
+                "positive": 81,
+                "negative": 35,
+                "unknown": 0,
+                "ci95": [
+                  0.8005446872662062,
+                  0.9302136350614276
+                ],
+                "valid_bootstraps": 1000
+              },
+              "esophagus": {
+                "auroc": 0.6062440267601147,
+                "positive": 73,
+                "negative": 43,
+                "unknown": 0,
+                "ci95": [
+                  0.5012030581758202,
+                  0.7112205504794985
+                ],
+                "valid_bootstraps": 1000
+              },
+              "small bowel": {
+                "auroc": 0.5124884366327475,
+                "positive": 69,
+                "negative": 47,
+                "unknown": 0,
+                "ci95": [
+                  0.3890655389179963,
+                  0.6395387285348921
+                ],
+                "valid_bootstraps": 1000
+              },
+              "duodenum": {
+                "auroc": 0.7684935609463912,
+                "positive": 63,
+                "negative": 53,
+                "unknown": 0,
+                "ci95": [
+                  0.6753352988618707,
+                  0.8511721620969597
+                ],
+                "valid_bootstraps": 1000
+              },
+              "colon": {
+                "auroc": 0.6287661406025825,
+                "positive": 82,
+                "negative": 34,
+                "unknown": 0,
+                "ci95": [
+                  0.5006904591104735,
+                  0.7487213403880071
+                ],
+                "valid_bootstraps": 1000
+              },
+              "urinary bladder": {
+                "auroc": 0.5082251082251082,
+                "positive": 11,
+                "negative": 105,
+                "unknown": 0,
+                "ci95": [
+                  0.3170829799809832,
+                  0.6883688169301377
+                ],
+                "valid_bootstraps": 1000
+              },
+              "prostate": {
+                "auroc": 0.4738738738738739,
+                "positive": 5,
+                "negative": 111,
+                "unknown": 0,
+                "ci95": [
+                  0.21220469411312043,
+                  0.7587719298245614
+                ],
+                "valid_bootstraps": 999
+              },
+              "sacrum": {
+                "auroc": 0.6105656848994857,
+                "positive": 23,
+                "negative": 93,
+                "unknown": 0,
+                "ci95": [
+                  0.493231925968768,
+                  0.7237352472713307
+                ],
+                "valid_bootstraps": 1000
+              },
+              "vertebrae": {
+                "auroc": 0.7103174603174603,
+                "positive": 98,
+                "negative": 18,
+                "unknown": 0,
+                "ci95": [
+                  0.5574847756410255,
+                  0.8320087985436893
+                ],
+                "valid_bootstraps": 1000
+              },
+              "intervertebral discs": {
+                "auroc": 0.19218749999999998,
+                "positive": 96,
+                "negative": 20,
+                "unknown": 0,
+                "ci95": [
+                  0.07780042016806722,
+                  0.32673437319155607
+                ],
+                "valid_bootstraps": 1000
+              },
+              "spinal cord": {
+                "auroc": 0.5154639175257733,
+                "positive": 97,
+                "negative": 19,
+                "unknown": 0,
+                "ci95": [
+                  0.3752990751426296,
+                  0.6491011394886775
+                ],
+                "valid_bootstraps": 1000
+              },
+              "heart": {
+                "auroc": 0.6798343421471806,
+                "positive": 73,
+                "negative": 43,
+                "unknown": 0,
+                "ci95": [
+                  0.5762316792826662,
+                  0.7746816894432026
+                ],
+                "valid_bootstraps": 1000
+              },
+              "aorta": {
+                "auroc": 0.5608465608465608,
+                "positive": 81,
+                "negative": 35,
+                "unknown": 0,
+                "ci95": [
+                  0.4378750987782527,
+                  0.6788234920492587
+                ],
+                "valid_bootstraps": 1000
+              },
+              "inferior vena cava": {
+                "auroc": 0.8297940797940798,
+                "positive": 74,
+                "negative": 42,
+                "unknown": 0,
+                "ci95": [
+                  0.7489633808956925,
+                  0.8990798778176304
+                ],
+                "valid_bootstraps": 1000
+              },
+              "portal and splenic veins": {
+                "auroc": 0.44546568627450983,
+                "positive": 68,
+                "negative": 48,
+                "unknown": 0,
+                "ci95": [
+                  0.33858763860334773,
+                  0.5588510619686916
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left iliac artery": {
+                "auroc": 0.6644021739130435,
+                "positive": 24,
+                "negative": 92,
+                "unknown": 0,
+                "ci95": [
+                  0.5606730656848995,
+                  0.773820985591206
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right iliac artery": {
+                "auroc": 0.5414529914529915,
+                "positive": 26,
+                "negative": 90,
+                "unknown": 0,
+                "ci95": [
+                  0.4274082656473961,
+                  0.6686354587967643
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left iliac vein": {
+                "auroc": 0.5474520804114071,
+                "positive": 23,
+                "negative": 93,
+                "unknown": 0,
+                "ci95": [
+                  0.4127785967121772,
+                  0.6916462642011898
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right iliac vein": {
+                "auroc": 0.5424175824175824,
+                "positive": 25,
+                "negative": 91,
+                "unknown": 0,
+                "ci95": [
+                  0.41792798913043483,
+                  0.6673648904287202
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left humerus": {
+                "auroc": 0.4083491461100569,
+                "positive": 31,
+                "negative": 85,
+                "unknown": 0,
+                "ci95": [
+                  0.2901351028216165,
+                  0.5348884554698456
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right humerus": {
+                "auroc": 0.4375,
+                "positive": 32,
+                "negative": 84,
+                "unknown": 0,
+                "ci95": [
+                  0.32837304097266146,
+                  0.5600743006993006
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left scapula": {
+                "auroc": 0.587468671679198,
+                "positive": 21,
+                "negative": 95,
+                "unknown": 0,
+                "ci95": [
+                  0.43955089930709124,
+                  0.7274276287047895
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right scapula": {
+                "auroc": 0.6546365914786968,
+                "positive": 21,
+                "negative": 95,
+                "unknown": 0,
+                "ci95": [
+                  0.5181042698019801,
+                  0.7845996434384931
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left clavicle": {
+                "auroc": 0.6291666666666667,
+                "positive": 20,
+                "negative": 96,
+                "unknown": 0,
+                "ci95": [
+                  0.4896699669966997,
+                  0.7648629251402524
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right clavicle": {
+                "auroc": 0.7328320802005013,
+                "positive": 21,
+                "negative": 95,
+                "unknown": 0,
+                "ci95": [
+                  0.6020813753132832,
+                  0.8396555280528052
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left femur": {
+                "auroc": 0.42793129200896196,
+                "positive": 13,
+                "negative": 103,
+                "unknown": 0,
+                "ci95": [
+                  0.28032203315111975,
+                  0.6000210084033613
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right femur": {
+                "auroc": 0.4957983193277311,
+                "positive": 14,
+                "negative": 102,
+                "unknown": 0,
+                "ci95": [
+                  0.3465179238237491,
+                  0.6576607461166284
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left hip": {
+                "auroc": 0.5717054263565892,
+                "positive": 30,
+                "negative": 86,
+                "unknown": 0,
+                "ci95": [
+                  0.4588488445979528,
+                  0.6925712506469979
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right hip": {
+                "auroc": 0.5251684502576298,
+                "positive": 29,
+                "negative": 87,
+                "unknown": 0,
+                "ci95": [
+                  0.4039797170472811,
+                  0.6517113095238095
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left gluteus maximus": {
+                "auroc": 0.4915966386554622,
+                "positive": 14,
+                "negative": 102,
+                "unknown": 0,
+                "ci95": [
+                  0.33003776916853383,
+                  0.672911615141106
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right gluteus maximus": {
+                "auroc": 0.40990099009900993,
+                "positive": 15,
+                "negative": 101,
+                "unknown": 0,
+                "ci95": [
+                  0.28244030112044816,
+                  0.5569310141509433
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left gluteus medius": {
+                "auroc": 0.5353260869565217,
+                "positive": 24,
+                "negative": 92,
+                "unknown": 0,
+                "ci95": [
+                  0.39278605117075,
+                  0.6725669642857142
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right gluteus medius": {
+                "auroc": 0.482468443197756,
+                "positive": 23,
+                "negative": 93,
+                "unknown": 0,
+                "ci95": [
+                  0.3478427455517291,
+                  0.6191047668080698
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left gluteus minimus": {
+                "auroc": 0.48842419716206126,
+                "positive": 13,
+                "negative": 103,
+                "unknown": 0,
+                "ci95": [
+                  0.2964459226058025,
+                  0.686379024621212
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right gluteus minimus": {
+                "auroc": 0.3921568627450981,
+                "positive": 17,
+                "negative": 99,
+                "unknown": 0,
+                "ci95": [
+                  0.24943029858948526,
+                  0.5430817493514056
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left paraspinal muscles": {
+                "auroc": 0.5606169296987087,
+                "positive": 82,
+                "negative": 34,
+                "unknown": 0,
+                "ci95": [
+                  0.4367960695338827,
+                  0.697648274261767
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right paraspinal muscles": {
+                "auroc": 0.5845198977729098,
+                "positive": 83,
+                "negative": 33,
+                "unknown": 0,
+                "ci95": [
+                  0.46864604650498154,
+                  0.7087155032467531
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left iliopsoas": {
+                "auroc": 0.6214285714285716,
+                "positive": 70,
+                "negative": 46,
+                "unknown": 0,
+                "ci95": [
+                  0.5115056319776714,
+                  0.7275765068265068
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right iliopsoas": {
+                "auroc": 0.6572769953051643,
+                "positive": 71,
+                "negative": 45,
+                "unknown": 0,
+                "ci95": [
+                  0.5495222689352985,
+                  0.7560278263403263
+                ],
+                "valid_bootstraps": 1000
+              },
+              "brain": {
+                "auroc": 0.4787123572170301,
+                "positive": 9,
+                "negative": 107,
+                "unknown": 0,
+                "ci95": [
+                  0.3010632964108148,
+                  0.6651893939393939
+                ],
+                "valid_bootstraps": 1000
+              }
+            }
+          }
+        },
+        "2d_mean_24": {
+          "retrieval_en": {
+            "n": 116,
+            "groups": 116,
+            "gallery": "fixed for bootstrap",
+            "recall": {
+              "i2t_r@1": {
+                "recall": 0.05172413793103448,
+                "ci95": [
+                  0.017241379310344827,
+                  0.09482758620689655
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@5": {
+                "recall": 0.19827586206896552,
+                "ci95": [
+                  0.12931034482758622,
+                  0.2672413793103448
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@10": {
+                "recall": 0.29310344827586204,
+                "ci95": [
+                  0.20689655172413793,
+                  0.3793103448275862
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@1": {
+                "recall": 0.1896551724137931,
+                "ci95": [
+                  0.1206896551724138,
+                  0.2672413793103448
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@5": {
+                "recall": 0.28448275862068967,
+                "ci95": [
+                  0.19827586206896552,
+                  0.3706896551724138
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@10": {
+                "recall": 0.3620689655172414,
+                "ci95": [
+                  0.2672413793103448,
+                  0.4482758620689655
+                ],
+                "valid_bootstraps": 1000
+              }
+            }
+          },
+          "encoding": "2d_mean",
+          "frames": 24,
+          "classification": {
+            "n": 116,
+            "groups": 116,
+            "macro": {
+              "primary_min_5_pos_and_neg": {
+                "auroc": 0.6027925297150244,
+                "evaluable_labels": 50,
+                "requested_labels": 50,
+                "ci95": [
+                  0.5564029138925607,
+                  0.6501192509949303
+                ],
+                "valid_bootstraps": 999
+              },
+              "all": {
+                "auroc": 0.6027925297150244,
+                "evaluable_labels": 50,
+                "requested_labels": 50,
+                "ci95": [
+                  0.5564029138925607,
+                  0.6501192509949303
+                ],
+                "valid_bootstraps": 999
+              }
+            },
+            "per_class": {
+              "spleen": {
+                "auroc": 0.5310391363022942,
+                "positive": 78,
+                "negative": 38,
+                "unknown": 0,
+                "ci95": [
+                  0.40238581275564306,
+                  0.6572439155370883
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right kidney": {
+                "auroc": 0.8054270736971939,
+                "positive": 69,
+                "negative": 47,
+                "unknown": 0,
+                "ci95": [
+                  0.7181142423896288,
+                  0.8806714193583477
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left kidney": {
+                "auroc": 0.7792290538388021,
+                "positive": 73,
+                "negative": 43,
+                "unknown": 0,
+                "ci95": [
+                  0.6749672120642516,
+                  0.8775834553006185
+                ],
+                "valid_bootstraps": 1000
+              },
+              "gallbladder": {
+                "auroc": 0.5529411764705883,
+                "positive": 51,
+                "negative": 65,
+                "unknown": 0,
+                "ci95": [
+                  0.4380100524204801,
+                  0.6608211081097862
+                ],
+                "valid_bootstraps": 1000
+              },
+              "liver": {
+                "auroc": 0.5358680057388809,
+                "positive": 82,
+                "negative": 34,
+                "unknown": 0,
+                "ci95": [
+                  0.4145578972868217,
+                  0.6540368122204291
+                ],
+                "valid_bootstraps": 1000
+              },
+              "stomach": {
+                "auroc": 0.7434143003763257,
+                "positive": 79,
+                "negative": 37,
+                "unknown": 0,
+                "ci95": [
+                  0.6525156711167428,
+                  0.8317992730916504
+                ],
+                "valid_bootstraps": 1000
+              },
+              "pancreas": {
+                "auroc": 0.47852573865367043,
+                "positive": 67,
+                "negative": 49,
+                "unknown": 0,
+                "ci95": [
+                  0.3645529051172708,
+                  0.6047276246009503
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right adrenal gland": {
+                "auroc": 0.8479689366786141,
+                "positive": 62,
+                "negative": 54,
+                "unknown": 0,
+                "ci95": [
+                  0.7762574436586328,
+                  0.9104241071428572
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left adrenal gland": {
+                "auroc": 0.8259958071278826,
+                "positive": 63,
+                "negative": 53,
+                "unknown": 0,
+                "ci95": [
+                  0.7505221463585434,
+                  0.8909926512026328
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left lung": {
+                "auroc": 0.7601778994184057,
+                "positive": 79,
+                "negative": 37,
+                "unknown": 0,
+                "ci95": [
+                  0.6558685124269006,
+                  0.8609260064757175
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right lung": {
+                "auroc": 0.8874779541446208,
+                "positive": 81,
+                "negative": 35,
+                "unknown": 0,
+                "ci95": [
+                  0.8170608035445435,
+                  0.9440014387821406
+                ],
+                "valid_bootstraps": 1000
+              },
+              "esophagus": {
+                "auroc": 0.5587766804714877,
+                "positive": 73,
+                "negative": 43,
+                "unknown": 0,
+                "ci95": [
+                  0.44867339535316614,
+                  0.6700368577339842
+                ],
+                "valid_bootstraps": 1000
+              },
+              "small bowel": {
+                "auroc": 0.5192722787542399,
+                "positive": 69,
+                "negative": 47,
+                "unknown": 0,
+                "ci95": [
+                  0.403710210690305,
+                  0.6310068272726088
+                ],
+                "valid_bootstraps": 1000
+              },
+              "duodenum": {
+                "auroc": 0.7646001796945193,
+                "positive": 63,
+                "negative": 53,
+                "unknown": 0,
+                "ci95": [
+                  0.6682151126972999,
+                  0.8492396258876684
+                ],
+                "valid_bootstraps": 1000
+              },
+              "colon": {
+                "auroc": 0.6463414634146342,
+                "positive": 82,
+                "negative": 34,
+                "unknown": 0,
+                "ci95": [
+                  0.5132461240310078,
+                  0.7714306006493504
+                ],
+                "valid_bootstraps": 1000
+              },
+              "urinary bladder": {
+                "auroc": 0.4813852813852814,
+                "positive": 11,
+                "negative": 105,
+                "unknown": 0,
+                "ci95": [
+                  0.2792452830188679,
+                  0.6635691873352504
+                ],
+                "valid_bootstraps": 1000
+              },
+              "prostate": {
+                "auroc": 0.38738738738738737,
+                "positive": 5,
+                "negative": 111,
+                "unknown": 0,
+                "ci95": [
+                  0.2985928362573099,
+                  0.4875861051090408
+                ],
+                "valid_bootstraps": 999
+              },
+              "sacrum": {
+                "auroc": 0.5745675549322113,
+                "positive": 23,
+                "negative": 93,
+                "unknown": 0,
+                "ci95": [
+                  0.45734232954545456,
+                  0.68625007285656
+                ],
+                "valid_bootstraps": 1000
+              },
+              "vertebrae": {
+                "auroc": 0.7029478458049887,
+                "positive": 98,
+                "negative": 18,
+                "unknown": 0,
+                "ci95": [
+                  0.5472571163366337,
+                  0.8283226309391681
+                ],
+                "valid_bootstraps": 1000
+              },
+              "intervertebral discs": {
+                "auroc": 0.34010416666666665,
+                "positive": 96,
+                "negative": 20,
+                "unknown": 0,
+                "ci95": [
+                  0.205570946081782,
+                  0.4755375744047619
+                ],
+                "valid_bootstraps": 1000
+              },
+              "spinal cord": {
+                "auroc": 0.6668475311991319,
+                "positive": 97,
+                "negative": 19,
+                "unknown": 0,
+                "ci95": [
+                  0.5307471218152333,
+                  0.7813506652661064
+                ],
+                "valid_bootstraps": 1000
+              },
+              "heart": {
+                "auroc": 0.6842943612615482,
+                "positive": 73,
+                "negative": 43,
+                "unknown": 0,
+                "ci95": [
+                  0.5855139488227724,
+                  0.7858146899394648
+                ],
+                "valid_bootstraps": 1000
+              },
+              "aorta": {
+                "auroc": 0.582363315696649,
+                "positive": 81,
+                "negative": 35,
+                "unknown": 0,
+                "ci95": [
+                  0.4538495709939036,
+                  0.7039179800104333
+                ],
+                "valid_bootstraps": 1000
+              },
+              "inferior vena cava": {
+                "auroc": 0.8024453024453024,
+                "positive": 74,
+                "negative": 42,
+                "unknown": 0,
+                "ci95": [
+                  0.710271148989899,
+                  0.8759564678912105
+                ],
+                "valid_bootstraps": 1000
+              },
+              "portal and splenic veins": {
+                "auroc": 0.45404411764705876,
+                "positive": 68,
+                "negative": 48,
+                "unknown": 0,
+                "ci95": [
+                  0.3350865075654697,
+                  0.5727481100988564
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left iliac artery": {
+                "auroc": 0.6875,
+                "positive": 24,
+                "negative": 92,
+                "unknown": 0,
+                "ci95": [
+                  0.5815278167367929,
+                  0.7833615288220551
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right iliac artery": {
+                "auroc": 0.5042735042735043,
+                "positive": 26,
+                "negative": 90,
+                "unknown": 0,
+                "ci95": [
+                  0.39843735168485994,
+                  0.6253022243713733
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left iliac vein": {
+                "auroc": 0.6035530621785882,
+                "positive": 23,
+                "negative": 93,
+                "unknown": 0,
+                "ci95": [
+                  0.4773381252921926,
+                  0.7384129804053485
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right iliac vein": {
+                "auroc": 0.5415384615384615,
+                "positive": 25,
+                "negative": 91,
+                "unknown": 0,
+                "ci95": [
+                  0.4260663597034938,
+                  0.6565831298607342
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left humerus": {
+                "auroc": 0.5206831119544592,
+                "positive": 31,
+                "negative": 85,
+                "unknown": 0,
+                "ci95": [
+                  0.3996320428475034,
+                  0.6381988856589147
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right humerus": {
+                "auroc": 0.5450148809523809,
+                "positive": 32,
+                "negative": 84,
+                "unknown": 0,
+                "ci95": [
+                  0.42331847839660336,
+                  0.6655146908989023
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left scapula": {
+                "auroc": 0.7097744360902255,
+                "positive": 21,
+                "negative": 95,
+                "unknown": 0,
+                "ci95": [
+                  0.5929563548817697,
+                  0.8146311554925
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right scapula": {
+                "auroc": 0.7468671679197996,
+                "positive": 21,
+                "negative": 95,
+                "unknown": 0,
+                "ci95": [
+                  0.6238817950590732,
+                  0.8647626557029277
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left clavicle": {
+                "auroc": 0.7369791666666666,
+                "positive": 20,
+                "negative": 96,
+                "unknown": 0,
+                "ci95": [
+                  0.6221732451746477,
+                  0.845299107142857
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right clavicle": {
+                "auroc": 0.7844611528822055,
+                "positive": 21,
+                "negative": 95,
+                "unknown": 0,
+                "ci95": [
+                  0.6616492402882205,
+                  0.8887686405039299
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left femur": {
+                "auroc": 0.42494398805078415,
+                "positive": 13,
+                "negative": 103,
+                "unknown": 0,
+                "ci95": [
+                  0.24649238445378147,
+                  0.6268453988255969
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right femur": {
+                "auroc": 0.5273109243697479,
+                "positive": 14,
+                "negative": 102,
+                "unknown": 0,
+                "ci95": [
+                  0.34977682511663094,
+                  0.7132421230994688
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left hip": {
+                "auroc": 0.5941860465116279,
+                "positive": 30,
+                "negative": 86,
+                "unknown": 0,
+                "ci95": [
+                  0.471608245537162,
+                  0.7261934271604531
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right hip": {
+                "auroc": 0.5441934205311139,
+                "positive": 29,
+                "negative": 87,
+                "unknown": 0,
+                "ci95": [
+                  0.42392673992673996,
+                  0.6725295849612141
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left gluteus maximus": {
+                "auroc": 0.5378151260504201,
+                "positive": 14,
+                "negative": 102,
+                "unknown": 0,
+                "ci95": [
+                  0.3704322578087839,
+                  0.696224883606959
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right gluteus maximus": {
+                "auroc": 0.44620462046204623,
+                "positive": 15,
+                "negative": 101,
+                "unknown": 0,
+                "ci95": [
+                  0.3166518122400475,
+                  0.5953730583142347
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left gluteus medius": {
+                "auroc": 0.5140398550724639,
+                "positive": 24,
+                "negative": 92,
+                "unknown": 0,
+                "ci95": [
+                  0.388254447121364,
+                  0.6465779497550781
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right gluteus medius": {
+                "auroc": 0.46937821411874703,
+                "positive": 23,
+                "negative": 93,
+                "unknown": 0,
+                "ci95": [
+                  0.3471602946811535,
+                  0.5980003744823331
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left gluteus minimus": {
+                "auroc": 0.4256908140403286,
+                "positive": 13,
+                "negative": 103,
+                "unknown": 0,
+                "ci95": [
+                  0.25642222124257924,
+                  0.6147622074719855
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right gluteus minimus": {
+                "auroc": 0.4093879976232917,
+                "positive": 17,
+                "negative": 99,
+                "unknown": 0,
+                "ci95": [
+                  0.2667210772630469,
+                  0.5644307723089236
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left paraspinal muscles": {
+                "auroc": 0.6642754662840745,
+                "positive": 82,
+                "negative": 34,
+                "unknown": 0,
+                "ci95": [
+                  0.5469701739459255,
+                  0.7816997354497355
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right paraspinal muscles": {
+                "auroc": 0.7440671778021175,
+                "positive": 83,
+                "negative": 33,
+                "unknown": 0,
+                "ci95": [
+                  0.6383216513340425,
+                  0.8462114569927071
+                ],
+                "valid_bootstraps": 1000
+              },
+              "left iliopsoas": {
+                "auroc": 0.5872670807453416,
+                "positive": 70,
+                "negative": 46,
+                "unknown": 0,
+                "ci95": [
+                  0.47742747518783635,
+                  0.6930899064171122
+                ],
+                "valid_bootstraps": 1000
+              },
+              "right iliopsoas": {
+                "auroc": 0.6172143974960876,
+                "positive": 71,
+                "negative": 45,
+                "unknown": 0,
+                "ci95": [
+                  0.5031225360385474,
+                  0.7236516161961285
+                ],
+                "valid_bootstraps": 1000
+              },
+              "brain": {
+                "auroc": 0.3395638629283489,
+                "positive": 9,
+                "negative": 107,
+                "unknown": 0,
+                "ci95": [
+                  0.17822693254614713,
+                  0.5196998284734134
+                ],
+                "valid_bootstraps": 1000
+              }
+            }
+          }
+        }
+      }
+    },
+    "abdomen_atlas_heldout": {
+      "manifest_sha256": "c709bf5bd7940c1626ee77c21ed9f021f965289b7ec06553eac61223131b0eec",
+      "stats_sha256": "6b3c18990485a332257c4c0b91e115e42944823fa6592d8123ed0eac721da7d4",
+      "modes": {
+        "3d_24": {
+          "retrieval_en": {
+            "n": 120,
+            "groups": 120,
+            "gallery": "fixed for bootstrap",
+            "recall": {
+              "i2t_r@1": {
+                "recall": 0.008333333333333333,
+                "ci95": [
+                  0.0,
+                  0.025
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@5": {
+                "recall": 0.041666666666666664,
+                "ci95": [
+                  0.008333333333333333,
+                  0.08333333333333333
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@10": {
+                "recall": 0.08333333333333333,
+                "ci95": [
+                  0.041666666666666664,
+                  0.13333333333333333
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@1": {
+                "recall": 0.016666666666666666,
+                "ci95": [
+                  0.0,
+                  0.041666666666666664
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@5": {
+                "recall": 0.041666666666666664,
+                "ci95": [
+                  0.008333333333333333,
+                  0.075
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@10": {
+                "recall": 0.09166666666666666,
+                "ci95": [
+                  0.041666666666666664,
+                  0.14166666666666666
+                ],
+                "valid_bootstraps": 1000
+              }
+            }
+          },
+          "encoding": "3d",
+          "frames": 24,
+          "classification": {
+            "n": 120,
+            "groups": 120,
+            "macro": {
+              "primary_min_5_pos_and_neg": {
+                "auroc": 0.6571709115463191,
+                "evaluable_labels": 3,
+                "requested_labels": 3,
+                "ci95": [
+                  0.5625971974716584,
+                  0.7710836864402604
+                ],
+                "valid_bootstraps": 1000
+              },
+              "all": {
+                "auroc": 0.6571709115463191,
+                "evaluable_labels": 3,
+                "requested_labels": 4,
+                "ci95": [
+                  0.5625971974716584,
+                  0.7710836864402604
+                ],
+                "valid_bootstraps": 1000
+              }
+            },
+            "per_class": {
+              "liver lesion": {
+                "auroc": 0.7269279393173199,
+                "positive": 7,
+                "negative": 113,
+                "unknown": 0,
+                "ci95": [
+                  0.5687130053394355,
+                  0.8803699712643678
+                ],
+                "valid_bootstraps": 1000
+              },
+              "pancreas lesion": {
+                "auroc": 0.594,
+                "positive": 20,
+                "negative": 100,
+                "unknown": 0,
+                "ci95": [
+                  0.4597342202133286,
+                  0.7288249265867114
+                ],
+                "valid_bootstraps": 1000
+              },
+              "kidney lesion": {
+                "auroc": 0.6505847953216375,
+                "positive": 6,
+                "negative": 114,
+                "unknown": 0,
+                "ci95": [
+                  0.44873253047873923,
+                  0.8656209250941755
+                ],
+                "valid_bootstraps": 1000
+              },
+              "colon lesion": {
+                "auroc": null,
+                "positive": 0,
+                "negative": 120,
+                "unknown": 0,
+                "ci95": null,
+                "valid_bootstraps": 0
+              }
+            }
+          }
+        },
+        "2d_mean_24": {
+          "retrieval_en": {
+            "n": 120,
+            "groups": 120,
+            "gallery": "fixed for bootstrap",
+            "recall": {
+              "i2t_r@1": {
+                "recall": 0.016666666666666666,
+                "ci95": [
+                  0.0,
+                  0.041666666666666664
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@5": {
+                "recall": 0.041666666666666664,
+                "ci95": [
+                  0.008333333333333333,
+                  0.08333333333333333
+                ],
+                "valid_bootstraps": 1000
+              },
+              "i2t_r@10": {
+                "recall": 0.09166666666666666,
+                "ci95": [
+                  0.041666666666666664,
+                  0.15
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@1": {
+                "recall": 0.008333333333333333,
+                "ci95": [
+                  0.0,
+                  0.025
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@5": {
+                "recall": 0.05,
+                "ci95": [
+                  0.016666666666666666,
+                  0.09166666666666666
+                ],
+                "valid_bootstraps": 1000
+              },
+              "t2i_r@10": {
+                "recall": 0.08333333333333333,
+                "ci95": [
+                  0.041666666666666664,
+                  0.13333333333333333
+                ],
+                "valid_bootstraps": 1000
+              }
+            }
+          },
+          "encoding": "2d_mean",
+          "frames": 24,
+          "classification": {
+            "n": 120,
+            "groups": 120,
+            "macro": {
+              "primary_min_5_pos_and_neg": {
+                "auroc": 0.6607637838450601,
+                "evaluable_labels": 3,
+                "requested_labels": 3,
+                "ci95": [
+                  0.565312914736595,
+                  0.7521285634310296
+                ],
+                "valid_bootstraps": 1000
+              },
+              "all": {
+                "auroc": 0.6607637838450601,
+                "evaluable_labels": 3,
+                "requested_labels": 4,
+                "ci95": [
+                  0.565312914736595,
+                  0.7521285634310296
+                ],
+                "valid_bootstraps": 1000
+              }
+            },
+            "per_class": {
+              "liver lesion": {
+                "auroc": 0.7661188369152971,
+                "positive": 7,
+                "negative": 113,
+                "unknown": 0,
+                "ci95": [
+                  0.6206828379483874,
+                  0.8940611664295873
+                ],
+                "valid_bootstraps": 1000
+              },
+              "pancreas lesion": {
+                "auroc": 0.5305,
+                "positive": 20,
+                "negative": 100,
+                "unknown": 0,
+                "ci95": [
+                  0.3784892973856209,
+                  0.6712895877689377
+                ],
+                "valid_bootstraps": 1000
+              },
+              "kidney lesion": {
+                "auroc": 0.685672514619883,
+                "positive": 6,
+                "negative": 114,
+                "unknown": 0,
+                "ci95": [
+                  0.46717836257309947,
+                  0.8707172855879752
+                ],
+                "valid_bootstraps": 1000
+              },
+              "colon lesion": {
+                "auroc": null,
+                "positive": 0,
+                "negative": 120,
+                "unknown": 0,
+                "ci95": null,
+                "valid_bootstraps": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

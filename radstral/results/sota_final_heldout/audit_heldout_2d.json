@@ -1,0 +1,12 @@
+{
+  "seed": 20261204,
+  "nih14_count": 2000,
+  "nih14_unique_patients": 868,
+  "nih14_hash_dropped_le5": 17281,
+  "nih14_patient_overlap_with_train_or_dev": 0,
+  "raddelta_2d_pairs": 600,
+  "rocov2_count": 1000,
+  "rocov2_hash_dropped_le5": 169,
+  "rocov2_exact_text_overlap_with_train": 0,
+  "rocov2_text_dropped": 5
+}

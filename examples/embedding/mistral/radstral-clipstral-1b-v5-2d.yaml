@@ -1,0 +1,71 @@
+# Radstral-1B v5 Stage-1: High-Res (560px) 2D Geometry-Aligned Post-Training (RankCLIP + Frozen BGE-M3/CXR-BERT Teacher Graph + DiffIsometry + KoLeo + ModGap + PU-SigLIP + CXR20 Prototypes)
+# Launch: bash /home/neuroai/aleksander/radstral_v5/launch_v5_stage1.sh
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data (290k 2D + CXR20 Extended Prototypes + Frozen Teacher Text Graph + 100k Cross-Patient RadDelta) ---
+data_2d_dir: /ai/projects/neuroai/radstral/data/sota_2d
+train_2d_filename: train_v5.jsonl
+delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
+teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+image_size: 560
+short_text_prob: 0.15
+paraphrase_text_prob: 0.35
+multilingual_text_prob: 0.45
+augment_2d: true
+use_weighted_sampling: true
+
+# --- Training (2x RTX PRO 6000 -> B_global=1024 via exact distributed GradCache, ~3.53 epochs) ---
+loss_mode: radstral_2d
+output_dir: /home/neuroai/aleksander/radstral_v5/runs/v5_2d_stage1
+max_steps: 1000
+warmup_steps: 60
+per_device_train_batch_size: 512
+grad_cache_chunk_size: 64
+batch_size_delta: 32
+delta_weight: 0.60
+cir_weight: 1.00
+hard_neg_weight: 0.35
+gradient_checkpointing: true
+dataloader_num_workers: 6
+
+# --- Text-Protective Differential LRs (prevents Ministral text-space degradation seen in v4) ---
+vision_lr: 2.5e-5
+text_lr: 2.0e-5
+head_lr: 8.0e-5
+weight_decay: 0.02
+max_grad_norm: 1.5
+
+# --- CorLIP-PU + CXR20 Prototypes ---
+soft_target_alpha: 0.15
+text_soft_alpha: 0.10
+proto_loss_weight: 0.28
+proto_pu_neg_weight: 0.12
+proto_multilingual_prob: 0.25
+use_extended_cxr_prototypes: true
+
+# --- v5 Geometric Alignment & PU-SigLIP (validated in Arm 3 micro-experiments; bias=-11.0 calibrated for B=1024) ---
+rankclip_weight: 0.50
+rankclip_temp: 0.07
+rankclip_target_temp: 0.35
+rankclip_label_blend: 0.25
+rankclip_teacher_blend: 0.50
+diff_iso_weight: 0.40
+koleo_weight: 0.06
+modgap_weight: 0.30
+siglip_weight: 0.30
+siglip_scale: 20.0
+siglip_bias: -11.0
+max_logit_scale: 45.0
+
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v5
+logging_steps: 10
+save_steps: 250

@@ -17,6 +17,7 @@ Every method is YAML-driven, runs through the same distributed parallelism syste
 | [Classification](classification.md) | `ClassificationTrainer` | `prompt` or `text_field`, `label` | Single- and multi-label sequence classification |
 | [Distillation](distillation/README.md) | `DistributedTeacherDistillationTrainer`, `DistributedSelfDistillationTrainer`, `DistributedSDPGTrainer` | SFT conversations (`conversation_field`), or `prompt`, `answer` (online SDPG) | Compress a teacher, or self-distill from a privileged hint (offline or online SDPG) |
 | [Embedding](embedding.md) | `EmbeddingTrainer` | text pairs or triplets, optional `label` / `score` | Retrieval and similarity models, 10 SBERT losses and Matryoshka |
+| [Multimodal Alignment](multimodal-alignment.md) | `DenseAlignmentTrainer`, `TemporalAlignmentTrainer` | a data root of image-text, image-pair, mask and volume manifests | Post-training Clipstral, an image, volume and text embedding model |
 
 Family overviews: [Preference](preference/README.md) · [GRPO](grpo/README.md).
 

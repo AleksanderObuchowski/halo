@@ -205,6 +205,8 @@ Each trainer combines a **trainer config** (hyperparameters) with **script argum
 | `DistributedTeacherDistillationTrainer` | [TeacherDistillationConfig](#teacherdistillationconfig) | [TeacherDistillScriptArguments](#teacherdistillscriptarguments) | `distillation/teacher_distill.py` |
 | `DistributedSelfDistillationTrainer` (offline SDPG) | [SFTConfig](#trl-trainer-configs) (TRL) | [SelfDistillScriptArguments](#selfdistillscriptarguments) | `distillation/self_distill.py` |
 | `EmbeddingTrainer` | [EmbeddingConfig](#embeddingconfig) (extends `SentenceTransformerTrainingArguments`) | [EmbeddingScriptArguments](#other-script-arguments) | `embedding.py` |
+| `DenseAlignmentTrainer` | [DenseAlignmentConfig](#densealignmentconfig) | [DenseAlignmentScriptArguments](#other-script-arguments) | `multimodal_dense_alignment.py` |
+| `TemporalAlignmentTrainer` | [TemporalAlignmentConfig](#temporalalignmentconfig) | [TemporalAlignmentScriptArguments](#other-script-arguments) | `multimodal_temporal_alignment.py` |
 
 All distributed trainers parse the [ParallelismConfig](#parallelismconfig) parameters, in the YAML or on the CLI. A trainer refuses, before any model loads, what it does not support: a `context_parallel_size` or `pipeline_parallel_size` above 1 where its class does not declare that axis, the `lowp_*` knobs outside SFT and teacher distillation, and `init_from_scratch` outside SFT.
 
@@ -475,6 +477,87 @@ The class also overrides four `TrainingArguments` defaults: `learning_rate=1e-6`
 | `batch_sampler` | `str` | `"batch_sampler"` | `batch_sampler`, `no_duplicates`, `no_duplicates_hashed` or `group_by_label` ([Embedding](../training-methods/embedding.md#configuration)). |
 | `dataloader_drop_last` | `bool` | `False` | Forced `True` by sentence-transformers on any multi-process launch ([Embedding](../training-methods/embedding.md#configuration)). |
 
+## DenseAlignmentConfig
+
+`DenseAlignmentTrainer`, stage 1 of [Multimodal Alignment](../training-methods/multimodal-alignment.md); extends `TrainingArguments`, of which the loop reads `output_dir`, `seed`, `max_steps`, `weight_decay`, `max_grad_norm`, `logging_steps` and `per_device_train_batch_size`. **Source:** `halo/configs/multimodal_alignment.py`
+
+Fields both alignment stages share:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `warmup_steps` | `int` | `0` | Steps of linear learning-rate warmup. The loop counts steps and takes no ratio. |
+| `data_root` | `str` | `""` | Directory that relative manifest paths, and relative image or volume paths inside manifests, resolve against. |
+| `min_lr_ratio` | `float` | `0.08` | Floor of the cosine learning-rate schedule as a fraction of each group's base rate. |
+| `ema_decay` | `float` | `0.0` | Decay of the weight average saved as `checkpoint_ema`; 0 disables averaging. |
+| `ema_start_fraction` | `float` | `0.5` | Fraction of `max_steps` after which weight averaging starts. |
+| `grad_norm_logging_steps` | `int` | `100` | Record each objective's gradient-norm contribution every this many steps. |
+
+Fields of the dense stage. A manifest or cache path is relative to `data_root`:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `train_2d_manifest` | `str` | `"manifests/train_2d.jsonl"` | Image-text manifest. |
+| `delta_2d_manifest` | `str` | `"manifests/delta_2d.jsonl"` | Image-pair manifest for the change-description objective. |
+| `grounding_manifest` | `str` | `"manifests/seg.jsonl"` | Manifest of images with per-concept patch masks for the grounding objective. |
+| `counterfactual_manifest` | `str` | `"manifests/spatial_cf.jsonl"` | Manifest of image pairs whose captions differ in one spatial attribute. |
+| `train_3d_manifest` | `str` | `"manifests/train_3d.jsonl"` | Volume manifest; one slice per sampled volume is replayed as a 2D image. |
+| `bhsd_slice_labels` | `str` | `"manifests/bhsd_slice_labels.json"` | Per-slice haemorrhage labels for the head-CT volumes of the 3D manifest. |
+| `base_anchor_cache` | `str` | `"anchors/coco_base_anchor_560.npz"` | Base-model image and text embeddings of the natural-image replay rows, keyed by row id. |
+| `dense_teacher` | `str` | `"microsoft/rad-dino"` | Hub id or directory of the frozen patch-feature teacher used on chest radiographs. |
+| `image_size` | `int` | `560` | Square side in pixels every image is resized to. |
+| `vision_lr` | `float` | `2.5e-05` | Learning rate of the vision encoder. |
+| `text_lr` | `float` | `2e-05` | Learning rate of the text encoder. |
+| `head_lr` | `float` | `8e-05` | Learning rate of the two projections and the logit scale. |
+| `helper_lr` | `float` | `0.0002` | Learning rate of the training-only modules (adapters, captioning decoder, coordinate head). |
+| `helper_max_grad_norm` | `float` | `2.0` | Gradient-norm clip of the training-only modules. |
+| `grad_cache_chunk_size` | `int` | `32` | Images encoded per forward pass when the contrastive batch is replayed with gradients. |
+| `batch_size_grounding` | `int` | `16` | Images per step for the grounding objective. |
+| `batch_size_counterfactual` | `int` | `16` | Image pairs per step for the spatial counterfactual objective. |
+| `batch_size_delta` | `int` | `24` | Image pairs per step for the change-description objective. |
+| `batch_size_slice_replay` | `int` | `8` | Volumes per step whose middle-range slice is replayed as a 2D image. |
+| `resolution_consistency_samples` | `int` | `12` | Images of the contrastive batch re-encoded after degradation for the consistency objective. |
+| `corlip_weight` | `float` | `1.0` | Weight of the soft-target contrastive loss. |
+| `siglip_weight` | `float` | `0.0` | Weight of the pairwise sigmoid loss. |
+| `proto_weight` | `float` | `0.0` | Weight of the pathology-prototype loss. |
+| `base_anchor_weight` | `float` | `0.0` | Weight of the distillation toward base-model embeddings on natural-image replay rows. |
+| `anti_sink_weight` | `float` | `0.0` | Weight of the penalty on pooled maxima that concentrate on border tokens. |
+| `sinder_weight` | `float` | `0.0` | Weight of the penalty on outlier patch-token norms in `sinder_layers`. |
+| `sinder_layers` | `list[int]` | `[18, 20, 22, 24]` | One-based vision layers whose patch-token norms the outlier penalty covers. |
+| `sinder_max_ratio` | `float` | `4.0` | Token-norm to median-norm ratio above which the outlier penalty applies. |
+| `self_distill_weight` | `float` | `0.0` | Weight of distilling merged tokens toward the model's own mid-depth patch features. |
+| `teacher_distill_weight` | `float` | `0.0` | Weight of distilling merged tokens toward `dense_teacher` patches on chest radiographs. |
+| `gram_anchor_weight` | `float` | `0.0` | Weight of matching final-layer patch similarity matrices to mid-depth and teacher ones. |
+| `dense_on_slice_replay` | `bool` | `False` | Also apply the dense regularizers to replayed CT and MRI slices. |
+| `captioning_weight` | `float` | `0.0` | Weight of the auxiliary captioning decoder loss on merged tokens. |
+| `blank_image_every` | `int` | `0` | Caption a uniform image as blank every this many steps; 0 disables it. |
+| `coordinate_head_weight` | `float` | `0.0` | Weight of the head that regresses each interior token's grid position. |
+| `resolution_consistency_weight` | `float` | `0.0` | Weight of matching embeddings of degraded images to those of the clean images. |
+| `grounding_weight` | `float` | `0.0` | Weight of the mask-supervised patch grounding objective. |
+| `counterfactual_weight` | `float` | `0.0` | Weight of the 2x2 margin loss on spatial counterfactual pairs. |
+| `slice_replay_weight` | `float` | `0.0` | Weight of the contrastive objective on slices drawn from 3D volumes. |
+| `delta_weight` | `float` | `0.0` | Weight of the change-description objective. |
+
+`blank_image_every` needs `captioning_weight > 0`, `dense_on_slice_replay` needs `slice_replay_weight > 0`, `corlip_weight` must be above 0, and a negative weight raises.
+
+## TemporalAlignmentConfig
+
+`TemporalAlignmentTrainer`, stage 2 of [Multimodal Alignment](../training-methods/multimodal-alignment.md); shares the loop fields of [DenseAlignmentConfig](#densealignmentconfig) and requires `init_checkpoint`. **Source:** `halo/configs/multimodal_alignment.py`
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `init_checkpoint` | `str` | `""` | Directory of the checkpoint this stage starts from; its weights, tokenizer and image processor are loaded and the last two are saved unchanged. Required. |
+| `train_3d_manifest` | `str` | `"manifests/train_3d.jsonl"` | Volume-text manifest of chest CT, abdominal CT, MRI and BHSD head-CT volumes. |
+| `delta_3d_manifest` | `str` | `"manifests/delta_3d.jsonl"` | Volume-pair manifest for the change-description objective. |
+| `bhsd_slice_labels` | `str` | `"manifests/bhsd_slice_labels.json"` | Per-slice haemorrhage labels for the head-CT volumes of the 3D manifest. |
+| `abdomen_ratio` | `float` | `0.22` | Share of the main volume batch drawn from abdominal CT. |
+| `mri_ratio` | `float` | `0.18` | Share of the main volume batch drawn from MRI. |
+| `bhsd_ratio` | `float` | `0.08` | Share of the main volume batch drawn from BHSD head CT. |
+| `batch_size_delta` | `int` | `6` | Volume pairs per step for the change-description objective. |
+| `focal_weight` | `float` | `0.0` | Weight, inside the main-batch loss, of distilling each volume score toward the soft maximum of the frozen per-slice scores. |
+| `centred_residual_weight` | `float` | `0.0` | Weight of matching the similarity structure of mean-removed temporal tokens to that of the frozen 2D tokens on a batch of CT volumes. |
+| `bhsd_slice_weight` | `float` | `0.0` | Weight of the per-slice haemorrhage supervision on BHSD head-CT volumes. |
+| `delta_weight` | `float` | `0.0` | Weight of the change-description objective. |
+
 ## EnvironmentConfig
 
 Environment selection, reward terms and turn budget for Async GRPO with Environments. **Source:** `halo/configs/grpo_environmental.py`
@@ -724,6 +807,7 @@ These extend `CommonScriptArguments` with minimal additions:
 | `RewardScriptArguments` | `halo/configs/reward.py` | `images_field` (`None`) — VLM only: image column, renamed to `images` and merged into the shared prompt conversation; declares the run VLM on a score-headed multimodal checkpoint ([reward VLMs](../training-methods/reward-modeling.md#vision-language)) |
 | `ClassificationScriptArguments` | `halo/configs/classification.py` | `text_field` (`None`) — raw-text column wrapped as one user turn when the dataset has no `prompt` conversation (e.g. text/label sets like imdb) |
 | `EmbeddingScriptArguments` | `halo/configs/embedding.py` | *None.* The script refuses inherited knobs it has no stage for: `pad_token`, `bos_token`, `eos_token`, `chat_template`, `force_chat_template`, `added_special_tokens`, `unfreeze_layers_patterns`, `freeze_layers_patterns`, `tools_field`, `reasoning_effort_field`, `log_decoded_samples`, `text_only_model` and a non-default `tokenizer_backend` |
+| `DenseAlignmentScriptArguments`, `TemporalAlignmentScriptArguments` | `halo/configs/multimodal_alignment.py` | *None.* |
 
 ## YAML shape
 

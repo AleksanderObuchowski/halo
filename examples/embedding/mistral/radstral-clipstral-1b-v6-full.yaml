@@ -1,0 +1,114 @@
+# Radstral-1B v6 Stage-2: Final SOTA Joint 2D (560px) + Native 16-Slice 3D Video-RoPE + Multi-Modal Spatial Grounding
+# Fixes R1 (max_logit_scale=75), R2 (Base Anchor + domain_scoped_geom + 8% replay), R3 (spatial grounding + anti-sink),
+# R4 (3D multilingual 0.24 + text_lr 1.2e-5 + calibrated 3D SigLIP/ModGap/RankCLIP), R5 (CXR-24), R6 (weighted 3D + ABD-12/MRI-Organ prototypes).
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+init_checkpoint: /home/neuroai/aleksander/radstral_v6/runs/v6_2d_stage1_cont/checkpoint_final
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data ---
+data_2d_dir: /home/neuroai/aleksander/radstral_v6/data/sota_2d
+data_3d_dir: /home/neuroai/aleksander/radstral_v6/data/sota_3d
+train_2d_filename: train_v6.jsonl
+delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
+train_3d_filename: train_v6.jsonl
+delta_3d_pairs_filename: train_delta_3d_v4_tf.jsonl
+teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+teacher_text_3d_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_3d_v5_bge_cxr.npy
+base_anchor_npz_path: /home/neuroai/aleksander/radstral_v6/teachers/coco_base_anchor_560.npz
+seg_manifest_path: /home/neuroai/aleksander/radstral_v6/masks/seg_v6_train.jsonl
+image_size: 560
+short_text_prob: 0.10
+short_text_prob_3d: 0.12
+localized_short_prob: 0.20
+localized_short_prob_3d: 0.20
+paraphrase_text_prob: 0.25
+paraphrase_text_prob_3d: 0.15
+multilingual_text_prob: 0.30
+multilingual_text_prob_3d: 0.24
+hard_neg_spatial_prob: 0.50
+region_text_prob_3d: 0.20
+augment_2d: true
+augment_3d: true
+use_weighted_sampling: true
+replay_ratio: 0.08
+use_weighted_sampling_3d: true
+mri_3d_ratio: 0.09
+abdomen_3d_ratio: 0.09
+
+# --- Training (2x RTX PRO 6000 -> B_global_2d=512, B_global_3d=48 x 16 slices, B_global_seg=16) ---
+loss_mode: radstral_joint
+output_dir: /home/neuroai/aleksander/radstral_v6/runs/v6_full_stage2
+max_steps: 850
+warmup_steps: 45
+freeze_backbones_warmup_steps: 40
+per_device_train_batch_size: 256
+grad_cache_chunk_size: 64
+batch_size_seg: 8
+batch_size_delta: 32
+delta_weight: 0.65
+cir_weight: 1.40
+hard_neg_weight: 0.35
+batch_size_3d: 24
+ct3d_every: 1
+ct3d_weight: 0.90
+ct3d_delta_weight: 0.30
+ct3d_distill_weight: 0.20
+ct3d_distill_slices: 6
+gradient_checkpointing: true
+dataloader_num_workers: 6
+
+# --- Prototypes: CXR-24 + CT-RATE-18 + Abdomen-12 + MRI-Organ ---
+soft_target_alpha: 0.15
+text_soft_alpha: 0.10
+proto_loss_weight: 0.25
+proto_pu_neg_weight: 0.12
+proto_3d_loss_weight: 0.30
+proto_3d_abdomen_weight: 0.20
+proto_multilingual_prob: 0.25
+cxr_prototype_ontology: cxr24
+
+# --- Pillar 2: Spatial Grounding + Anti-Sink Maintenance in Stage-2 ---
+seg_patch_weight: 0.15
+seg_cf_amax_weight: 0.10
+seg_global_weight: 0.06
+anti_sink_weight: 0.05
+
+# --- Pillar 3: Separate 2D & 3D Geometry + Base Anchor + R1 max_logit_scale=75 ---
+domain_scoped_geom: true
+base_anchor_weight: 0.15
+rankclip_weight: 0.35
+rankclip_weight_3d: 0.25
+rankclip_temp: 0.07
+rankclip_target_temp: 0.35
+rankclip_label_blend: 0.20
+rankclip_tuple_blend: 0.25
+rankclip_teacher_blend: 0.45
+diff_iso_weight: 0.30
+koleo_weight: 0.04
+koleo_txt_weight: 0.02
+modgap_weight: 0.20
+modgap_weight_3d: 0.10
+siglip_weight: 0.20
+siglip_weight_3d: 0.15
+siglip_scale: 20.0
+siglip_bias: -10.5
+siglip_bias_3d: -8.5
+max_logit_scale: 75.0
+
+# --- Stage-2 LRs (R4 fix: text_lr=1.2e-5 for 3D EN/PL/ES retrieval while Base Anchor protects Flickr8k) ---
+vision_lr: 6.0e-6
+text_lr: 1.2e-5
+head_lr: 6.0e-5
+weight_decay: 0.02
+max_grad_norm: 1.0
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v6
+logging_steps: 10
+save_steps: 200

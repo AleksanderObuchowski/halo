@@ -1,0 +1,673 @@
+{
+  "zero_leakage_pass": true,
+  "total_leaks_found": 0,
+  "eval_overlap_checks": {
+    "data/sota_2d/eval_nih14.jsonl": {
+      "n_rows": 2000,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/sota_2d/eval_rocov2.jsonl": {
+      "n_rows": 1000,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/sota_2d/eval_rexgradient.jsonl": {
+      "n_rows": 1500,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/sota_2d/eval_delta_pairs.jsonl": {
+      "n_rows": 600,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/heldout_eval_2d/eval_nih14.jsonl": {
+      "n_rows": 2000,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/heldout_eval_2d/eval_rocov2.jsonl": {
+      "n_rows": 1000,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/heldout_eval_2d/eval_delta_pairs.jsonl": {
+      "n_rows": 600,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/heldout_eval_general/eval_flickr8k.jsonl": {
+      "n_rows": 500,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/external_ood_eval/chexpert.jsonl": {
+      "n_rows": 234,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/external_ood_eval/vindr_cxr.jsonl": {
+      "n_rows": 2985,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/external_ood_eval/iu_xray.jsonl": {
+      "n_rows": 379,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/external_ood_eval/padchest_gr.jsonl": {
+      "n_rows": 558,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/sota_3d/eval.jsonl": {
+      "n_rows": 120,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/sota_3d/eval_delta_3d.jsonl": {
+      "n_rows": 300,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/heldout_eval_3d_ct/eval.jsonl": {
+      "n_rows": 120,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/heldout_eval_3d_ct/eval_delta_3d.jsonl": {
+      "n_rows": 300,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "data/external_ood_eval/lidc_idri.jsonl": {
+      "n_rows": 132,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "ext/totalseg_mri_heldout/eval.jsonl": {
+      "n_rows": 116,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    },
+    "ext/abdomen_atlas_heldout/eval.jsonl": {
+      "n_rows": 120,
+      "id_overlap": 0,
+      "patient_overlap": 0
+    }
+  },
+  "coverage": {
+    "2d": {
+      "total": 290146,
+      "has_paraphrase": 35000,
+      "has_hard_neg": 169472,
+      "has_es": 16000,
+      "has_pl": 16000,
+      "has_hn_es": 15978,
+      "has_hn_pl": 15986,
+      "explicit_normal": 23001
+    },
+    "3d": {
+      "total": 8874,
+      "has_paraphrase": 8869,
+      "has_hard_neg": 8872,
+      "has_es": 8869,
+      "has_pl": 8869
+    },
+    "delta_2d": {
+      "total": 100000,
+      "has_rich": 24995
+    },
+    "delta_3d": {
+      "total": 25000,
+      "has_rich": 10000
+    }
+  },
+  "token_factory_totals": {
+    "total_output_rows": 94864,
+    "total_prompt_tokens": 30760943,
+    "total_completion_tokens": 13198575,
+    "total_tokens": 43959518,
+    "per_model_requests_ok": {
+      "moonshotai/Kimi-K3.1-Pro": 26560,
+      "deepseek-ai/DeepSeek-V4.1-Flash-1017": 2134,
+      "zai-org/GLM-5.4": 9255,
+      "Qwen/Qwen3.8-27B": 16723,
+      "MiniMaxAI/MiniMax-M3.1-Flash": 16847
+    }
+  },
+  "merge_stats": {
+    "data_2d": {
+      "total_2d_rows": 290146,
+      "rex_tf_overlaid": 35000,
+      "ml_tf_overlaid": 16000,
+      "paraphrases_added": 35000,
+      "hard_negs_tf_added": 35000,
+      "rex_explicit_normal_before": 0,
+      "rex_explicit_normal_after": 23001,
+      "rex_pos_neg_ratio_before": {
+        "Atelectasis": 66.82,
+        "Cardiomegaly": 45.52,
+        "Consolidation": 0.36,
+        "Edema": 0.45,
+        "Effusion": 0.22,
+        "Emphysema": 69.87,
+        "Fibrosis": 205.0,
+        "Hernia": 211.25,
+        "Infiltration": 0.52,
+        "Mass": 0.42,
+        "Nodule": 0.81,
+        "Pleural_Thickening": 12.09,
+        "Pneumonia": 1.97,
+        "Pneumothorax": 0.03
+      },
+      "rex_pos_neg_ratio_after": {
+        "Atelectasis": 0.45,
+        "Cardiomegaly": 0.29,
+        "Consolidation": 0.12,
+        "Edema": 0.15,
+        "Effusion": 0.17,
+        "Emphysema": 0.1,
+        "Fibrosis": 0.06,
+        "Hernia": 0.04,
+        "Infiltration": 0.17,
+        "Mass": 0.04,
+        "Nodule": 0.05,
+        "Pleural_Thickening": 0.02,
+        "Pneumonia": 0.18,
+        "Pneumothorax": 0.02
+      },
+      "delta_2d_total": 100000,
+      "delta_2d_rich": 24995
+    },
+    "data_3d": {
+      "total_3d_rows": 8874,
+      "ct3d_tf_overlaid": 8869,
+      "delta_3d_total": 25000,
+      "delta_3d_rich": 10000
+    }
+  },
+  "artifacts": {
+    "ct3d_enrich_all.stats.json": {
+      "task": "ct3d_enrich",
+      "models": [
+        "moonshotai/Kimi-K3.1-Pro",
+        "zai-org/GLM-5.4",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "total_output_rows": 8869,
+      "requests_failed": 5,
+      "diversity": {
+        "text_paraphrase": {
+          "count": 8869,
+          "unique_strings": 8869,
+          "unique_ratio": 1.0,
+          "distinct_1": 0.0089,
+          "distinct_2": 0.1041,
+          "distinct_3": 0.2762,
+          "unique_3gram_openers": 2084,
+          "opener_unique_ratio": 0.235,
+          "top5_3gram_openers": [
+            [
+              "non contrast chest",
+              895
+            ],
+            [
+              "cardiac silhouette size",
+              340
+            ],
+            [
+              "cardiac silhouette and",
+              328
+            ],
+            [
+              "unenhanced chest ct",
+              279
+            ],
+            [
+              "3d volumetric mri",
+              214
+            ]
+          ],
+          "word_len_p10": 37,
+          "word_len_p50": 47,
+          "word_len_p90": 57
+        },
+        "hard_neg_text": {
+          "count": 8869,
+          "unique_strings": 8862,
+          "unique_ratio": 0.9992,
+          "distinct_1": 0.0084,
+          "distinct_2": 0.0888,
+          "distinct_3": 0.2408,
+          "unique_3gram_openers": 1764,
+          "opener_unique_ratio": 0.1989,
+          "top5_3gram_openers": [
+            [
+              "no pulmonary nodules",
+              407
+            ],
+            [
+              "both lungs are",
+              395
+            ],
+            [
+              "non contrast chest",
+              351
+            ],
+            [
+              "cardiac silhouette is",
+              256
+            ],
+            [
+              "chest ct demonstrates",
+              228
+            ]
+          ],
+          "word_len_p10": 23,
+          "word_len_p50": 31,
+          "word_len_p90": 40
+        },
+        "text_es": {
+          "count": 8869,
+          "unique_strings": 8869,
+          "unique_ratio": 1.0,
+          "distinct_1": 0.0117,
+          "distinct_2": 0.1045,
+          "distinct_3": 0.2627,
+          "unique_3gram_openers": 1846,
+          "opener_unique_ratio": 0.2081,
+          "top5_3gram_openers": [
+            [
+              "tc torácica sin",
+              815
+            ],
+            [
+              "tc de tórax",
+              717
+            ],
+            [
+              "silueta cardiaca y",
+              348
+            ],
+            [
+              "parénquima pulmonar con",
+              345
+            ],
+            [
+              "tc sin contraste",
+              322
+            ]
+          ],
+          "word_len_p10": 36,
+          "word_len_p50": 44,
+          "word_len_p90": 54
+        },
+        "text_pl": {
+          "count": 8869,
+          "unique_strings": 8869,
+          "unique_ratio": 1.0,
+          "distinct_1": 0.0233,
+          "distinct_2": 0.1579,
+          "distinct_3": 0.3479,
+          "unique_3gram_openers": 2353,
+          "opener_unique_ratio": 0.2653,
+          "top5_3gram_openers": [
+            [
+              "tk klatki piersiowej",
+              1949
+            ],
+            [
+              "w obu płucach",
+              545
+            ],
+            [
+              "sylwetka serca i",
+              367
+            ],
+            [
+              "tk bez kontrastu",
+              251
+            ],
+            [
+              "w miąższu płucnym",
+              157
+            ]
+          ],
+          "word_len_p10": 36,
+          "word_len_p50": 44,
+          "word_len_p90": 54
+        }
+      }
+    },
+    "delta_2d_25k.stats.json": {
+      "task": "delta_rich",
+      "models": [
+        "Qwen/Qwen3.8-27B",
+        "MiniMaxAI/MiniMax-M3.1-Flash",
+        "moonshotai/Kimi-K3.1-Pro"
+      ],
+      "total_output_rows": 24995,
+      "requests_failed": 1,
+      "diversity": {
+        "delta_text_ab_rich": {
+          "count": 24995,
+          "unique_strings": 23398,
+          "unique_ratio": 0.9361,
+          "distinct_1": 0.0018,
+          "distinct_2": 0.0198,
+          "distinct_3": 0.0621,
+          "unique_3gram_openers": 1165,
+          "opener_unique_ratio": 0.0466,
+          "top5_3gram_openers": [
+            [
+              "interval development of",
+              4317
+            ],
+            [
+              "follow up chest",
+              1611
+            ],
+            [
+              "the follow up",
+              1379
+            ],
+            [
+              "interval resolution of",
+              1346
+            ],
+            [
+              "compared with the",
+              1239
+            ]
+          ],
+          "word_len_p10": 15,
+          "word_len_p50": 19,
+          "word_len_p90": 23
+        },
+        "delta_text_ba_rich": {
+          "count": 24995,
+          "unique_strings": 24763,
+          "unique_ratio": 0.9907,
+          "distinct_1": 0.0023,
+          "distinct_2": 0.0331,
+          "distinct_3": 0.1184,
+          "unique_3gram_openers": 2241,
+          "opener_unique_ratio": 0.0897,
+          "top5_3gram_openers": [
+            [
+              "compared with the",
+              1199
+            ],
+            [
+              "interval development of",
+              1116
+            ],
+            [
+              "follow up chest",
+              1004
+            ],
+            [
+              "interval resolution of",
+              793
+            ],
+            [
+              "on the earlier",
+              499
+            ]
+          ],
+          "word_len_p10": 15,
+          "word_len_p50": 19,
+          "word_len_p90": 24
+        }
+      }
+    },
+    "delta_3d_10k.stats.json": {
+      "task": "delta_rich",
+      "models": [
+        "Qwen/Qwen3.8-27B",
+        "MiniMaxAI/MiniMax-M3.1-Flash",
+        "moonshotai/Kimi-K3.1-Pro"
+      ],
+      "total_output_rows": 10000,
+      "requests_failed": 0,
+      "diversity": {
+        "delta_text_ab_rich": {
+          "count": 10000,
+          "unique_strings": 9068,
+          "unique_ratio": 0.9068,
+          "distinct_1": 0.0041,
+          "distinct_2": 0.0356,
+          "distinct_3": 0.0905,
+          "unique_3gram_openers": 598,
+          "opener_unique_ratio": 0.0598,
+          "top5_3gram_openers": [
+            [
+              "interval development of",
+              1774
+            ],
+            [
+              "the follow up",
+              800
+            ],
+            [
+              "follow up chest",
+              783
+            ],
+            [
+              "interval resolution of",
+              762
+            ],
+            [
+              "exam b demonstrates",
+              330
+            ]
+          ],
+          "word_len_p10": 17,
+          "word_len_p50": 20,
+          "word_len_p90": 24
+        },
+        "delta_text_ba_rich": {
+          "count": 10000,
+          "unique_strings": 9738,
+          "unique_ratio": 0.9738,
+          "distinct_1": 0.0051,
+          "distinct_2": 0.0572,
+          "distinct_3": 0.1606,
+          "unique_3gram_openers": 1036,
+          "opener_unique_ratio": 0.1036,
+          "top5_3gram_openers": [
+            [
+              "compared with the",
+              469
+            ],
+            [
+              "reverting to the",
+              418
+            ],
+            [
+              "follow up chest",
+              371
+            ],
+            [
+              "the previously observed",
+              303
+            ],
+            [
+              "interval development of",
+              298
+            ]
+          ],
+          "word_len_p10": 16,
+          "word_len_p50": 20,
+          "word_len_p90": 24
+        }
+      }
+    },
+    "multilingual_2d_24k.stats.json": {
+      "task": "multilingual",
+      "models": [
+        "moonshotai/Kimi-K3.1-Pro",
+        "zai-org/GLM-5.4"
+      ],
+      "total_output_rows": 16000,
+      "requests_failed": 0,
+      "diversity": {
+        "text_es": {
+          "count": 16000,
+          "unique_strings": 15250,
+          "unique_ratio": 0.9531,
+          "distinct_1": 0.0265,
+          "distinct_2": 0.1955,
+          "distinct_3": 0.41,
+          "unique_3gram_openers": 5042,
+          "opener_unique_ratio": 0.3151,
+          "top5_3gram_openers": [
+            [
+              "radiografía de tórax",
+              3190
+            ],
+            [
+              "en la radiografía",
+              312
+            ],
+            [
+              "parénquima pulmonar sin",
+              276
+            ],
+            [
+              "hallazgos tamaño cardíaco",
+              200
+            ],
+            [
+              "tc de tórax",
+              167
+            ]
+          ],
+          "word_len_p10": 21,
+          "word_len_p50": 32,
+          "word_len_p90": 48
+        },
+        "text_pl": {
+          "count": 16000,
+          "unique_strings": 15824,
+          "unique_ratio": 0.989,
+          "distinct_1": 0.0479,
+          "distinct_2": 0.2722,
+          "distinct_3": 0.4753,
+          "unique_3gram_openers": 5878,
+          "opener_unique_ratio": 0.3674,
+          "top5_3gram_openers": [
+            [
+              "opis sylwetka serca",
+              615
+            ],
+            [
+              "na zdjęciu rentgenowskim",
+              559
+            ],
+            [
+              "rtg klatki piersiowej",
+              447
+            ],
+            [
+              "oceniono zdjęcie rentgenowskie",
+              277
+            ],
+            [
+              "sylwetka serca i",
+              275
+            ]
+          ],
+          "word_len_p10": 20,
+          "word_len_p50": 31,
+          "word_len_p90": 46
+        }
+      }
+    },
+    "rex_enrich_35k.stats.json": {
+      "task": "rex_enrich",
+      "models": [
+        "Qwen/Qwen3.8-27B",
+        "MiniMaxAI/MiniMax-M3.1-Flash",
+        "moonshotai/Kimi-K3.1-Pro"
+      ],
+      "total_output_rows": 35000,
+      "requests_failed": 0,
+      "diversity": {
+        "text_paraphrase": {
+          "count": 35000,
+          "unique_strings": 33535,
+          "unique_ratio": 0.9581,
+          "distinct_1": 0.0039,
+          "distinct_2": 0.0635,
+          "distinct_3": 0.1958,
+          "unique_3gram_openers": 6465,
+          "opener_unique_ratio": 0.1847,
+          "top5_3gram_openers": [
+            [
+              "normal chest radiograph",
+              1590
+            ],
+            [
+              "lungs are clear",
+              1588
+            ],
+            [
+              "cardiac silhouette is",
+              1507
+            ],
+            [
+              "no acute cardiopulmonary",
+              1420
+            ],
+            [
+              "cardiac silhouette and",
+              914
+            ]
+          ],
+          "word_len_p10": 21,
+          "word_len_p50": 29,
+          "word_len_p90": 37
+        },
+        "hard_neg_text": {
+          "count": 35000,
+          "unique_strings": 34658,
+          "unique_ratio": 0.9902,
+          "distinct_1": 0.0033,
+          "distinct_2": 0.0484,
+          "distinct_3": 0.1498,
+          "unique_3gram_openers": 4662,
+          "opener_unique_ratio": 0.1332,
+          "top5_3gram_openers": [
+            [
+              "cardiac silhouette is",
+              3174
+            ],
+            [
+              "cardiomediastinal silhouette is",
+              1469
+            ],
+            [
+              "lungs are clear",
+              1398
+            ],
+            [
+              "small right pleural",
+              674
+            ],
+            [
+              "small right apical",
+              602
+            ]
+          ],
+          "word_len_p10": 22,
+          "word_len_p50": 29,
+          "word_len_p90": 36
+        }
+      }
+    }
+  }
+}

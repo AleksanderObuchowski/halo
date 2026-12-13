@@ -1,0 +1,216 @@
+{
+  "model_name": "checkpoint-600",
+  "model": "checkpoint-600",
+  "wise_alpha": null,
+  "image_size": 560,
+  "seed": 42,
+  "nih14": {
+    "n_eval": 2000,
+    "zs_macro_auroc": 0.8276805819241876,
+    "zs_bootstrap_ci95": {
+      "mean": 0.8267520175760372,
+      "ci95_lo": 0.8147905833554645,
+      "ci95_hi": 0.8401508911214407
+    },
+    "zs_sick_vs_sick_macro_auroc": 0.8139462564368619,
+    "linear_probe_macro_auroc": 0.8263832793027667,
+    "per_class_zs_auroc": {
+      "Atelectasis": 0.7933776549188937,
+      "Cardiomegaly": 0.9084536625655046,
+      "Consolidation": 0.7269623445708558,
+      "Edema": 0.8793843193843194,
+      "Effusion": 0.8368039127280554,
+      "Emphysema": 0.9391587346977682,
+      "Fibrosis": 0.8239188098258562,
+      "Hernia": 0.8903185827804913,
+      "Infiltration": 0.6828700458831605,
+      "Mass": 0.8520036319449497,
+      "Nodule": 0.8073216005888021,
+      "Pleural_Thickening": 0.8052039579398416,
+      "Pneumonia": 0.744810973988394,
+      "Pneumothorax": 0.8969399151217334
+    },
+    "per_class_sick_vs_sick_auroc": {
+      "Atelectasis": 0.7806100682593858,
+      "Cardiomegaly": 0.900798453849758,
+      "Consolidation": 0.6933546515428047,
+      "Edema": 0.8698168737737083,
+      "Effusion": 0.8180463405547233,
+      "Emphysema": 0.938242764706973,
+      "Fibrosis": 0.8148924815570555,
+      "Hernia": 0.882742344001842,
+      "Infiltration": 0.6824154640822194,
+      "Mass": 0.8348633108039947,
+      "Nodule": 0.7940719677075675,
+      "Pleural_Thickening": 0.7824774078576104,
+      "Pneumonia": 0.7144353463223376,
+      "Pneumothorax": 0.8884801150960847
+    },
+    "per_class_linear_probe_auroc": {
+      "Atelectasis": 0.7869901680476133,
+      "Cardiomegaly": 0.9083326213260423,
+      "Consolidation": 0.6973651846059525,
+      "Edema": 0.8798508898508898,
+      "Effusion": 0.8435298417875942,
+      "Emphysema": 0.9377516329189192,
+      "Fibrosis": 0.8521001037942568,
+      "Hernia": 0.9220492819129547,
+      "Infiltration": 0.6729404964052169,
+      "Mass": 0.8315941490121271,
+      "Nodule": 0.8089613706962799,
+      "Pleural_Thickening": 0.8013297840208449,
+      "Pneumonia": 0.7449413187764276,
+      "Pneumothorax": 0.8816290670836124
+    }
+  },
+  "raddelta_2d": {
+    "n_pairs": 600,
+    "delta_dir_acc_overall": 0.8450000286102295,
+    "delta_dir_acc_sick_vs_sick": 0.8266666531562805,
+    "delta_dir_acc_normal_vs_sick": 0.8633333444595337,
+    "delta_txt_antisym_acc_overall": 0.8366666436195374,
+    "delta_txt_antisym_acc_sick_vs_sick": 0.8133333325386047,
+    "cir_clinical_exact_set_hit5": 0.24666666666666667,
+    "cir_added_finding_prec5": 0.266
+  },
+  "rocov2": {
+    "i2t_r1": 0.41200000047683716,
+    "i2t_r5": 0.6840000152587891,
+    "i2t_r10": 0.7799999713897705,
+    "t2i_r1": 0.4320000112056732,
+    "t2i_r5": 0.6869999766349792,
+    "t2i_r10": 0.7910000085830688,
+    "mean_r1": 0.4220000058412552,
+    "mean_r5": 0.6854999959468842,
+    "mean_r10": 0.7854999899864197,
+    "n_eval": 1000
+  },
+  "rexgradient": {
+    "n_eval": 1500,
+    "retrieval": {
+      "i2t_r1": 0.15399999916553497,
+      "i2t_r5": 0.335999995470047,
+      "i2t_r10": 0.4266666769981384,
+      "t2i_r1": 0.14666666090488434,
+      "t2i_r5": 0.3319999873638153,
+      "t2i_r10": 0.42533332109451294,
+      "mean_r1": 0.15033333003520966,
+      "mean_r5": 0.33399999141693115,
+      "mean_r10": 0.4259999990463257
+    },
+    "zs_macro_auroc": 0.8883403073745484,
+    "per_class_zs_auroc": {
+      "Atelectasis": 0.8668053509000029,
+      "Cardiomegaly": 0.9141196498731323,
+      "Consolidation": 0.8605884601931164,
+      "Edema": 0.938694448003627,
+      "Effusion": 0.9548829946766572,
+      "Emphysema": 0.92235235793518,
+      "Fibrosis": 0.9755570459795813,
+      "Hernia": 0.9710738255033557,
+      "Infiltration": 0.8181826581904198,
+      "Mass": 0.9285603434897316,
+      "Nodule": 0.8001810364335823,
+      "Pleural_Thickening": 0.712013422818792,
+      "Pneumonia": 0.8421631005183987,
+      "Pneumothorax": 0.9315896087280998
+    }
+  },
+  "ct_rate_3d": {
+    "3d": {
+      "n_eval": 120,
+      "mode": "3d",
+      "zs_macro_auroc": 0.9140864932591055,
+      "retrieval": {
+        "i2t_r1": 0.24166665971279144,
+        "i2t_r5": 0.4583333432674408,
+        "i2t_r10": 0.5833333134651184,
+        "t2i_r1": 0.25,
+        "t2i_r5": 0.44999998807907104,
+        "t2i_r10": 0.6166666746139526,
+        "mean_r1": 0.24583332985639572,
+        "mean_r5": 0.4541666656732559,
+        "mean_r10": 0.5999999940395355
+      },
+      "per_class_zs_auroc": {
+        "Arterial wall calcification": 0.9808429118773947,
+        "Atelectasis": 0.9173136645962733,
+        "Bronchiectasis": 0.9180445722501797,
+        "Cardiomegaly": 0.9712437095614666,
+        "Consolidation": 0.9432419432419432,
+        "Coronary artery wall calcification": 0.967032967032967,
+        "Emphysema": 0.9529359031824294,
+        "Hiatal hernia": 0.8774509803921569,
+        "Interlobular septal thickening": 0.9027272727272727,
+        "Lung nodule": 0.622615039281706,
+        "Lung opacity": 0.913924794359577,
+        "Lymphadenopathy": 0.9056460780598711,
+        "Medical material": 0.9683069224353629,
+        "Mosaic attenuation pattern": 0.8609090909090908,
+        "Peribronchial thickening": 0.9086987778576563,
+        "Pericardial effusion": 0.9393173198482933,
+        "Pleural effusion": 0.99137311286844,
+        "Pulmonary fibrotic sequela": 0.9119318181818181
+      },
+      "delta_3d": {
+        "n_pairs": 300,
+        "dir_acc": 0.70333331823349,
+        "txt_antisym_acc": 0.6966666579246521
+      }
+    },
+    "2d_mean": {
+      "n_eval": 120,
+      "mode": "2d_mean",
+      "zs_macro_auroc": 0.8935163756888491,
+      "retrieval": {
+        "i2t_r1": 0.10000000149011612,
+        "i2t_r5": 0.3166666626930237,
+        "i2t_r10": 0.4166666567325592,
+        "t2i_r1": 0.14166666567325592,
+        "t2i_r5": 0.36666667461395264,
+        "t2i_r10": 0.49166667461395264,
+        "mean_r1": 0.12083333358168602,
+        "mean_r5": 0.34166666865348816,
+        "mean_r10": 0.4541666656732559
+      },
+      "per_class_zs_auroc": {
+        "Arterial wall calcification": 0.9777081156391502,
+        "Atelectasis": 0.8699534161490684,
+        "Bronchiectasis": 0.9202012940330698,
+        "Cardiomegaly": 0.9647735442127965,
+        "Consolidation": 0.9283309283309285,
+        "Coronary artery wall calcification": 0.9549071618037135,
+        "Emphysema": 0.9314208874943972,
+        "Hiatal hernia": 0.8839869281045751,
+        "Interlobular septal thickening": 0.8972727272727273,
+        "Lung nodule": 0.4329405162738496,
+        "Lung opacity": 0.9103995299647474,
+        "Lymphadenopathy": 0.8813944676013641,
+        "Medical material": 0.9591326105087573,
+        "Mosaic attenuation pattern": 0.8672727272727273,
+        "Peribronchial thickening": 0.8892882818116463,
+        "Pericardial effusion": 0.9266750948166877,
+        "Pleural effusion": 0.9877785765636233,
+        "Pulmonary fibrotic sequela": 0.8998579545454545
+      },
+      "delta_3d": {
+        "n_pairs": 300,
+        "dir_acc": 0.7366666793823242,
+        "txt_antisym_acc": 0.7433333396911621
+      }
+    }
+  },
+  "general_flickr8k": {
+    "i2t_r1": 0.843999981880188,
+    "i2t_r5": 0.9819999933242798,
+    "i2t_r10": 0.9940000176429749,
+    "t2i_r1": 0.8619999885559082,
+    "t2i_r5": 0.9779999852180481,
+    "t2i_r10": 0.9940000176429749,
+    "mean_r1": 0.8529999852180481,
+    "mean_r5": 0.9799999892711639,
+    "mean_r10": 0.9940000176429749,
+    "n_eval": 500
+  },
+  "elapsed_sec": 173.4
+}

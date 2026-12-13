@@ -1,0 +1,55 @@
+# Radstral Phase 3 SOTA Stage-2: Joint High-Res 2D (560px) + Native 3D CT/MRI Video-RoPE Post-Training
+# Launch: halo launch multimodal-embedding examples/embedding/mistral/radstral-clipstral-1b-sota-full.yaml -n 2
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+init_checkpoint: checkpoints/radstral-clipstral-1b-sota-2d/checkpoint_final
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data (290k 2D + 100k Cross-Patient RadDelta + 8.9k 3D CT/MRI w/ RadGenome + 25k 3D RadDelta) ---
+data_2d_dir: data/sota_2d
+data_3d_dir: data/sota_3d
+image_size: 560
+short_text_prob: 0.20
+short_text_prob_3d: 0.20
+region_text_prob_3d: 0.20
+augment_2d: true
+augment_3d: true
+use_weighted_sampling: true
+
+# --- Training (2x RTX PRO 6000 -> B_global_2d=256 via GradCache, B_global_3d=48 native Video-RoPE) ---
+output_dir: checkpoints/radstral-clipstral-1b-sota-full
+max_steps: 900
+warmup_steps: 45
+per_device_train_batch_size: 128
+grad_cache_chunk_size: 64
+batch_size_delta: 32
+delta_weight: 0.6
+cir_weight: 1.0
+batch_size_3d: 24
+batch_size_delta_3d: 6
+ct3d_every: 1
+ct3d_weight: 0.8
+ct3d_delta_weight: 0.25
+ct3d_distill_weight: 0.20
+gradient_checkpointing: true
+dataloader_num_workers: 6
+soft_target_alpha: 0.15
+proto_loss_weight: 0.25
+proto_3d_loss_weight: 0.30
+weight_decay: 0.02
+max_grad_norm: 2.0
+
+# --- Stage-2 Differential LRs (preserve Stage-1 2D SOTA while adapting 3D Video-RoPE & CIR) ---
+vision_lr: 6.0e-6
+text_lr: 1.2e-5
+head_lr: 8.0e-5
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v3
+logging_steps: 10
+save_steps: 300

@@ -1,0 +1,433 @@
+{
+  "model": "stanfordmimi/Merlin",
+  "license": "MIT",
+  "checkpoint": "i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt",
+  "checkpoint_sha256": "e274ec09ba6cf86ab4e5b9923a346e1ef35b4150607896264941875975674ff6",
+  "weights_revision": "66dd07585de79e4d8d70d67806da88f3ccaa5a0c",
+  "code_revision": "e1552df771367aa2589ec7dcfd3151dc91f8ce74",
+  "clinical_longformer_revision": "5e2ebe8f6e98d4751eaf71a8514e0edbe73989a2",
+  "pretraining_domain": "Abdominal CT",
+  "domain_relationship": "Out-of-domain chest CT",
+  "dataset": "ibrahimhamamci/CT-RATE",
+  "dataset_revision": "7d13bc33e987314ed0fbf285ae324fbcab6c99b3",
+  "manifest_sha256": "f3d59427b4a197a1e421da4dd7a09947ee5f09a79ee82262158674bede30799f",
+  "torch_version": "2.11.0+cu130",
+  "monai_version": "1.5.2",
+  "transformers_version": "5.24.1",
+  "cases": [
+    "valid_100_a_1",
+    "valid_1015_a_2",
+    "valid_1029_a_1",
+    "valid_1033_a_2",
+    "valid_105_a_2",
+    "valid_1066_a_2",
+    "valid_1087_a_2",
+    "valid_1097_c_2",
+    "valid_1122_a_2",
+    "valid_1125_a_1",
+    "valid_1132_a_1",
+    "valid_116_a_2",
+    "valid_1186_a_1",
+    "valid_1195_a_1",
+    "valid_1202_a_2",
+    "valid_1211_a_2",
+    "valid_1214_b_2",
+    "valid_1220_a_2",
+    "valid_1242_a_2",
+    "valid_1250_a_1",
+    "valid_1253_a_1",
+    "valid_1258_a_2",
+    "valid_1275_a_2",
+    "valid_127_a_2",
+    "valid_128_a_2",
+    "valid_1290_a_2",
+    "valid_1295_a_2",
+    "valid_12_a_1",
+    "valid_1303_a_2",
+    "valid_138_a_1",
+    "valid_140_a_2",
+    "valid_154_a_1",
+    "valid_161_a_2",
+    "valid_180_b_1",
+    "valid_186_a_2",
+    "valid_197_a_2",
+    "valid_200_a_2",
+    "valid_216_a_2",
+    "valid_226_a_2",
+    "valid_231_a_2",
+    "valid_247_a_1",
+    "valid_271_a_1",
+    "valid_275_a_2",
+    "valid_292_a_1",
+    "valid_298_a_2",
+    "valid_301_a_2",
+    "valid_303_a_1",
+    "valid_319_a_2",
+    "valid_328_a_1",
+    "valid_333_b_2",
+    "valid_35_a_1",
+    "valid_361_a_1",
+    "valid_380_a_2",
+    "valid_391_a_2",
+    "valid_429_b_2",
+    "valid_453_a_2",
+    "valid_456_b_1",
+    "valid_466_a_2",
+    "valid_46_a_2",
+    "valid_471_a_2",
+    "valid_477_a_1",
+    "valid_484_b_1",
+    "valid_496_a_1",
+    "valid_514_a_2",
+    "valid_518_a_1",
+    "valid_539_a_2",
+    "valid_552_a_2",
+    "valid_558_a_1",
+    "valid_559_a_2",
+    "valid_567_a_1",
+    "valid_568_a_2",
+    "valid_580_a_1",
+    "valid_587_a_2",
+    "valid_589_b_1",
+    "valid_609_a_1",
+    "valid_61_a_1",
+    "valid_620_a_1",
+    "valid_63_b_2",
+    "valid_642_a_1",
+    "valid_643_b_1",
+    "valid_654_a_1",
+    "valid_659_a_1",
+    "valid_662_a_2",
+    "valid_66_a_1",
+    "valid_670_a_2",
+    "valid_704_a_2",
+    "valid_713_a_1",
+    "valid_728_a_2",
+    "valid_738_a_2",
+    "valid_740_a_1",
+    "valid_743_a_2",
+    "valid_744_a_2",
+    "valid_765_a_1",
+    "valid_767_a_2",
+    "valid_768_a_2",
+    "valid_76_a_1",
+    "valid_776_a_2",
+    "valid_779_a_2",
+    "valid_782_a_1",
+    "valid_793_a_1",
+    "valid_797_a_1",
+    "valid_808_a_2",
+    "valid_814_a_2",
+    "valid_819_a_1",
+    "valid_823_a_2",
+    "valid_825_b_1",
+    "valid_839_a_1",
+    "valid_842_a_2",
+    "valid_847_a_1",
+    "valid_84_a_2",
+    "valid_935_a_2",
+    "valid_937_h_2",
+    "valid_940_a_2",
+    "valid_945_a_1",
+    "valid_948_a_1",
+    "valid_961_a_2",
+    "valid_962_a_1",
+    "valid_965_a_2",
+    "valid_98_a_2",
+    "valid_998_a_2"
+  ],
+  "bootstrap_replicates": 1000,
+  "seed": 42,
+  "preprocessing": {
+    "input": "Raw NIfTI; CT-RATE uses dataset/valid_fixed",
+    "orientation": "RAS",
+    "spacing_mm": [
+      1.5,
+      1.5,
+      3
+    ],
+    "hu_window": [
+      -1000,
+      1000
+    ],
+    "tensor_shape": [
+      1,
+      224,
+      224,
+      160
+    ],
+    "image_forward": "CUDA BF16 autocast",
+    "text_forward": "FP32"
+  },
+  "classification": {
+    "n": 120,
+    "groups": 120,
+    "macro": {
+      "all": {
+        "auroc": 0.6100074882560719,
+        "evaluable_labels": 18,
+        "requested_labels": 18,
+        "ci95": [
+          0.5553970702145913,
+          0.6633710002692436
+        ],
+        "valid_bootstraps": 996
+      }
+    },
+    "per_class": {
+      "Arterial wall calcification": {
+        "auroc": 0.6192129629629629,
+        "positive": 48,
+        "negative": 72,
+        "unknown": 0,
+        "ci95": [
+          0.5181950396212823,
+          0.7243180963773068
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Atelectasis": {
+        "auroc": 0.4997758852532497,
+        "positive": 23,
+        "negative": 97,
+        "unknown": 0,
+        "ci95": [
+          0.36914233902721066,
+          0.6257015405456093
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Bronchiectasis": {
+        "auroc": 0.6738949124270225,
+        "positive": 11,
+        "negative": 109,
+        "unknown": 0,
+        "ci95": [
+          0.5233551843303442,
+          0.8263675979983319
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Cardiomegaly": {
+        "auroc": 0.8240200166805671,
+        "positive": 11,
+        "negative": 109,
+        "unknown": 0,
+        "ci95": [
+          0.6805199277676341,
+          0.9329130970924194
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Consolidation": {
+        "auroc": 0.7008348794063078,
+        "positive": 22,
+        "negative": 98,
+        "unknown": 0,
+        "ci95": [
+          0.5773420479302832,
+          0.8167220554819739
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Coronary artery wall calcification": {
+        "auroc": 0.564484126984127,
+        "positive": 36,
+        "negative": 84,
+        "unknown": 0,
+        "ci95": [
+          0.4587242897587725,
+          0.6795865573803384
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Emphysema": {
+        "auroc": 0.6880672268907563,
+        "positive": 35,
+        "negative": 85,
+        "unknown": 0,
+        "ci95": [
+          0.5804878132854098,
+          0.7848197634167303
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Hiatal hernia": {
+        "auroc": 0.5360576923076923,
+        "positive": 16,
+        "negative": 104,
+        "unknown": 0,
+        "ci95": [
+          0.3625680414762993,
+          0.6699053398058252
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Interlobular septal thickening": {
+        "auroc": 0.6056056056056056,
+        "positive": 9,
+        "negative": 111,
+        "unknown": 0,
+        "ci95": [
+          0.44644555269555275,
+          0.7721060606060605
+        ],
+        "valid_bootstraps": 999
+      },
+      "Lung nodule": {
+        "auroc": 0.44501278772378516,
+        "positive": 69,
+        "negative": 51,
+        "unknown": 0,
+        "ci95": [
+          0.33926652391725926,
+          0.5477566220238096
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Lung opacity": {
+        "auroc": 0.4903450459006014,
+        "positive": 81,
+        "negative": 39,
+        "unknown": 0,
+        "ci95": [
+          0.3867074770298389,
+          0.5962354854732591
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Lymphadenopathy": {
+        "auroc": 0.5941855834328953,
+        "positive": 27,
+        "negative": 93,
+        "unknown": 0,
+        "ci95": [
+          0.47153082378177624,
+          0.7062236013216583
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Medical material": {
+        "auroc": 0.5225225225225225,
+        "positive": 9,
+        "negative": 111,
+        "unknown": 0,
+        "ci95": [
+          0.3236428020282187,
+          0.7105539800230064
+        ],
+        "valid_bootstraps": 999
+      },
+      "Mosaic attenuation pattern": {
+        "auroc": 0.49949949949949946,
+        "positive": 9,
+        "negative": 111,
+        "unknown": 0,
+        "ci95": [
+          0.2992820945945946,
+          0.6806895257326292
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Peribronchial thickening": {
+        "auroc": 0.6013344453711426,
+        "positive": 11,
+        "negative": 109,
+        "unknown": 0,
+        "ci95": [
+          0.43518774231025986,
+          0.7702324797843666
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Pericardial effusion": {
+        "auroc": 0.6988304093567251,
+        "positive": 6,
+        "negative": 114,
+        "unknown": 0,
+        "ci95": [
+          0.4984866840084231,
+          0.8966180371352784
+        ],
+        "valid_bootstraps": 998
+      },
+      "Pleural effusion": {
+        "auroc": 0.8806613946800863,
+        "positive": 13,
+        "negative": 107,
+        "unknown": 0,
+        "ci95": [
+          0.7264138921571548,
+          0.996000858000858
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Pulmonary fibrotic sequela": {
+        "auroc": 0.5357897916037451,
+        "positive": 43,
+        "negative": 77,
+        "unknown": 0,
+        "ci95": [
+          0.41656687350478466,
+          0.6470656814168396
+        ],
+        "valid_bootstraps": 1000
+      }
+    }
+  },
+  "retrieval_en": {
+    "n": 120,
+    "groups": 120,
+    "gallery": "fixed for bootstrap",
+    "recall": {
+      "i2t_r@1": {
+        "recall": 0.05,
+        "ci95": [
+          0.016666666666666666,
+          0.09166666666666666
+        ],
+        "valid_bootstraps": 1000
+      },
+      "i2t_r@5": {
+        "recall": 0.15,
+        "ci95": [
+          0.09166666666666666,
+          0.21666666666666667
+        ],
+        "valid_bootstraps": 1000
+      },
+      "i2t_r@10": {
+        "recall": 0.3,
+        "ci95": [
+          0.225,
+          0.38333333333333336
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@1": {
+        "recall": 0.041666666666666664,
+        "ci95": [
+          0.008333333333333333,
+          0.08333333333333333
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@5": {
+        "recall": 0.13333333333333333,
+        "ci95": [
+          0.075,
+          0.2
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@10": {
+        "recall": 0.225,
+        "ci95": [
+          0.15833333333333333,
+          0.3
+        ],
+        "valid_bootstraps": 1000
+      }
+    }
+  }
+}

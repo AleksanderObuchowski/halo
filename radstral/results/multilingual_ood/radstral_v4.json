@@ -1,0 +1,1206 @@
+{
+  "config": {
+    "model": "/ai/projects/neuroai/radstral/runs/radstral_v4_soup_balanced",
+    "clipstral_image_size": 560,
+    "languages": [
+      "en",
+      "es",
+      "pl"
+    ],
+    "bootstrap_replicates": 1000,
+    "seed": 42
+  },
+  "datasets": {
+    "chexpert": {
+      "manifest_sha256": "ef19a15e69d84f8125ff53ad03c0003f806e876dfda171e0efd17a28395f1b04",
+      "encoding": "2d",
+      "by_language": {
+        "en": {
+          "n": 234,
+          "groups": 200,
+          "macro": {
+            "all": {
+              "auroc": 0.83442787552575,
+              "evaluable_labels": 13,
+              "requested_labels": 14,
+              "ci95": [
+                0.8038013839172824,
+                0.8669086997761307
+              ],
+              "valid_bootstraps": 402
+            },
+            "competition": {
+              "auroc": 0.8701209352671322,
+              "evaluable_labels": 5,
+              "requested_labels": 5,
+              "ci95": [
+                0.8423422630630865,
+                0.8946339777391631
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "No Finding": {
+              "auroc": 0.8121643394199785,
+              "positive": 38,
+              "negative": 196,
+              "unknown": 0,
+              "ci95": [
+                0.7427951226087771,
+                0.8756379089401477
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Enlarged Cardiomediastinum": {
+              "auroc": 0.8418348623853211,
+              "positive": 109,
+              "negative": 125,
+              "unknown": 0,
+              "ci95": [
+                0.7922769791602826,
+                0.8941893949045626
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Cardiomegaly": {
+              "auroc": 0.8263642806520198,
+              "positive": 68,
+              "negative": 166,
+              "unknown": 0,
+              "ci95": [
+                0.7639462464324146,
+                0.882204506458927
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Opacity": {
+              "auroc": 0.8510435038212817,
+              "positive": 126,
+              "negative": 108,
+              "unknown": 0,
+              "ci95": [
+                0.7968855332893625,
+                0.8980169889860384
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Lesion": {
+              "auroc": 0.6909871244635193,
+              "positive": 1,
+              "negative": 233,
+              "unknown": 0,
+              "ci95": [
+                0.626027112363162,
+                0.7489192989033648
+              ],
+              "valid_bootstraps": 619
+            },
+            "Edema": {
+              "auroc": 0.8618459729570841,
+              "positive": 45,
+              "negative": 189,
+              "unknown": 0,
+              "ci95": [
+                0.7971567186453171,
+                0.9247241743858237
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Consolidation": {
+              "auroc": 0.9045680687471733,
+              "positive": 33,
+              "negative": 201,
+              "unknown": 0,
+              "ci95": [
+                0.8583837197981821,
+                0.9473585777011225
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pneumonia": {
+              "auroc": 0.8329646017699115,
+              "positive": 8,
+              "negative": 226,
+              "unknown": 0,
+              "ci95": [
+                0.6483371667092598,
+                0.968154163970897
+              ],
+              "valid_bootstraps": 999
+            },
+            "Atelectasis": {
+              "auroc": 0.8635551948051947,
+              "positive": 80,
+              "negative": 154,
+              "unknown": 0,
+              "ci95": [
+                0.8097740710772958,
+                0.9083368462424252
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pneumothorax": {
+              "auroc": 0.7334070796460177,
+              "positive": 8,
+              "negative": 226,
+              "unknown": 0,
+              "ci95": [
+                0.48015209067800946,
+                0.9895920511444921
+              ],
+              "valid_bootstraps": 998
+            },
+            "Pleural Effusion": {
+              "auroc": 0.894271159174189,
+              "positive": 67,
+              "negative": 167,
+              "unknown": 0,
+              "ci95": [
+                0.8470589899796931,
+                0.9346221046203003
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural Other": {
+              "auroc": 0.9184549356223176,
+              "positive": 1,
+              "negative": 233,
+              "unknown": 0,
+              "ci95": [
+                0.880574381565571,
+                0.9554268610098906
+              ],
+              "valid_bootstraps": 654
+            },
+            "Fracture": {
+              "auroc": null,
+              "positive": 0,
+              "negative": 234,
+              "unknown": 0,
+              "ci95": null,
+              "valid_bootstraps": 0
+            },
+            "Support Devices": {
+              "auroc": 0.816101258370741,
+              "positive": 107,
+              "negative": 127,
+              "unknown": 0,
+              "ci95": [
+                0.7557108709380782,
+                0.8697829689467167
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        },
+        "es": {
+          "n": 234,
+          "groups": 200,
+          "macro": {
+            "all": {
+              "auroc": 0.8240979742333805,
+              "evaluable_labels": 13,
+              "requested_labels": 14,
+              "ci95": [
+                0.7930279422557626,
+                0.8538089196609943
+              ],
+              "valid_bootstraps": 402
+            },
+            "competition": {
+              "auroc": 0.86898691856366,
+              "evaluable_labels": 5,
+              "requested_labels": 5,
+              "ci95": [
+                0.8423269185200324,
+                0.8932952309872148
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "No Finding": {
+              "auroc": 0.7559076262083781,
+              "positive": 38,
+              "negative": 196,
+              "unknown": 0,
+              "ci95": [
+                0.66188294318288,
+                0.8377073430214134
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Enlarged Cardiomediastinum": {
+              "auroc": 0.8429357798165138,
+              "positive": 109,
+              "negative": 125,
+              "unknown": 0,
+              "ci95": [
+                0.7926140631795606,
+                0.8939699213544307
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Cardiomegaly": {
+              "auroc": 0.8185683912119064,
+              "positive": 68,
+              "negative": 166,
+              "unknown": 0,
+              "ci95": [
+                0.7554121021884025,
+                0.8753820116314069
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Opacity": {
+              "auroc": 0.8031305114638448,
+              "positive": 126,
+              "negative": 108,
+              "unknown": 0,
+              "ci95": [
+                0.7388900083503388,
+                0.8560937622949314
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Lesion": {
+              "auroc": 0.8884120171673819,
+              "positive": 1,
+              "negative": 233,
+              "unknown": 0,
+              "ci95": [
+                0.8492434352907228,
+                0.9287358039450089
+              ],
+              "valid_bootstraps": 619
+            },
+            "Edema": {
+              "auroc": 0.8719576719576719,
+              "positive": 45,
+              "negative": 189,
+              "unknown": 0,
+              "ci95": [
+                0.8083365295131211,
+                0.9316868565459786
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Consolidation": {
+              "auroc": 0.9179858284335896,
+              "positive": 33,
+              "negative": 201,
+              "unknown": 0,
+              "ci95": [
+                0.8771362341881102,
+                0.9550883393512316
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pneumonia": {
+              "auroc": 0.8617256637168141,
+              "positive": 8,
+              "negative": 226,
+              "unknown": 0,
+              "ci95": [
+                0.7331116061464255,
+                0.9630018433467679
+              ],
+              "valid_bootstraps": 999
+            },
+            "Atelectasis": {
+              "auroc": 0.8498376623376623,
+              "positive": 80,
+              "negative": 154,
+              "unknown": 0,
+              "ci95": [
+                0.7945291450343297,
+                0.8949156464707027
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pneumothorax": {
+              "auroc": 0.7422566371681415,
+              "positive": 8,
+              "negative": 226,
+              "unknown": 0,
+              "ci95": [
+                0.49331664759725397,
+                0.9922717785208025
+              ],
+              "valid_bootstraps": 998
+            },
+            "Pleural Effusion": {
+              "auroc": 0.886585038877469,
+              "positive": 67,
+              "negative": 167,
+              "unknown": 0,
+              "ci95": [
+                0.8418937618061776,
+                0.9286993591333933
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural Other": {
+              "auroc": 0.703862660944206,
+              "positive": 1,
+              "negative": 233,
+              "unknown": 0,
+              "ci95": [
+                0.6410217081125154,
+                0.7626211186963223
+              ],
+              "valid_bootstraps": 654
+            },
+            "Fracture": {
+              "auroc": null,
+              "positive": 0,
+              "negative": 234,
+              "unknown": 0,
+              "ci95": null,
+              "valid_bootstraps": 0
+            },
+            "Support Devices": {
+              "auroc": 0.77010817573037,
+              "positive": 107,
+              "negative": 127,
+              "unknown": 0,
+              "ci95": [
+                0.7061019597390424,
+                0.834366276663937
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        },
+        "pl": {
+          "n": 234,
+          "groups": 200,
+          "macro": {
+            "all": {
+              "auroc": 0.8542772752748893,
+              "evaluable_labels": 13,
+              "requested_labels": 14,
+              "ci95": [
+                0.8292096309943996,
+                0.8789512792303762
+              ],
+              "valid_bootstraps": 402
+            },
+            "competition": {
+              "auroc": 0.8715391645248929,
+              "evaluable_labels": 5,
+              "requested_labels": 5,
+              "ci95": [
+                0.8441731011714668,
+                0.8959609878035342
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "No Finding": {
+              "auroc": 0.8097475832438238,
+              "positive": 38,
+              "negative": 196,
+              "unknown": 0,
+              "ci95": [
+                0.718418594430182,
+                0.8973581822804497
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Enlarged Cardiomediastinum": {
+              "auroc": 0.7734311926605505,
+              "positive": 109,
+              "negative": 125,
+              "unknown": 0,
+              "ci95": [
+                0.7079094635418747,
+                0.8347024058489683
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Cardiomegaly": {
+              "auroc": 0.8203401842664776,
+              "positive": 68,
+              "negative": 166,
+              "unknown": 0,
+              "ci95": [
+                0.7578712079779777,
+                0.8773944636678201
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Opacity": {
+              "auroc": 0.86331569664903,
+              "positive": 126,
+              "negative": 108,
+              "unknown": 0,
+              "ci95": [
+                0.8131808919798519,
+                0.9070314861312795
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Lesion": {
+              "auroc": 0.9356223175965666,
+              "positive": 1,
+              "negative": 233,
+              "unknown": 0,
+              "ci95": [
+                0.9033531409168082,
+                0.9654500671742051
+              ],
+              "valid_bootstraps": 619
+            },
+            "Edema": {
+              "auroc": 0.8587889476778366,
+              "positive": 45,
+              "negative": 189,
+              "unknown": 0,
+              "ci95": [
+                0.790732246579286,
+                0.9237204478855199
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Consolidation": {
+              "auroc": 0.9137645107794361,
+              "positive": 33,
+              "negative": 201,
+              "unknown": 0,
+              "ci95": [
+                0.8730107846292217,
+                0.9526481135212953
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pneumonia": {
+              "auroc": 0.883296460176991,
+              "positive": 8,
+              "negative": 226,
+              "unknown": 0,
+              "ci95": [
+                0.7641469224231028,
+                0.9716949416814591
+              ],
+              "valid_bootstraps": 999
+            },
+            "Atelectasis": {
+              "auroc": 0.8670454545454546,
+              "positive": 80,
+              "negative": 154,
+              "unknown": 0,
+              "ci95": [
+                0.8147905498756562,
+                0.911482473730649
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pneumothorax": {
+              "auroc": 0.7881637168141593,
+              "positive": 8,
+              "negative": 226,
+              "unknown": 0,
+              "ci95": [
+                0.6061888586956521,
+                0.9854642337284257
+              ],
+              "valid_bootstraps": 998
+            },
+            "Pleural Effusion": {
+              "auroc": 0.8977567253552596,
+              "positive": 67,
+              "negative": 167,
+              "unknown": 0,
+              "ci95": [
+                0.8532980699185854,
+                0.9384584471134114
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural Other": {
+              "auroc": 0.8969957081545065,
+              "positive": 1,
+              "negative": 233,
+              "unknown": 0,
+              "ci95": [
+                0.8567476580796253,
+                0.9351634854303139
+              ],
+              "valid_bootstraps": 654
+            },
+            "Fracture": {
+              "auroc": null,
+              "positive": 0,
+              "negative": 234,
+              "unknown": 0,
+              "ci95": null,
+              "valid_bootstraps": 0
+            },
+            "Support Devices": {
+              "auroc": 0.7973360806534697,
+              "positive": 107,
+              "negative": 127,
+              "unknown": 0,
+              "ci95": [
+                0.7293817736689459,
+                0.8566632085037598
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        }
+      }
+    },
+    "vindr_cxr": {
+      "manifest_sha256": "b015742ecf4cc350e114e8a9caecbfeba3b5975ec290c9b000a0954be2c5cdfb",
+      "encoding": "2d",
+      "by_language": {
+        "en": {
+          "n": 2985,
+          "groups": 2985,
+          "macro": {
+            "all": {
+              "auroc": 0.8942952392449561,
+              "evaluable_labels": 14,
+              "requested_labels": 14,
+              "ci95": [
+                0.8868137488338699,
+                0.9025659611084536
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "Aortic enlargement": {
+              "auroc": 0.8811573236889693,
+              "positive": 220,
+              "negative": 2765,
+              "unknown": 0,
+              "ci95": [
+                0.8620597397517755,
+                0.8987547430724103
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Atelectasis": {
+              "auroc": 0.930023985817082,
+              "positive": 86,
+              "negative": 2899,
+              "unknown": 0,
+              "ci95": [
+                0.916018395613089,
+                0.9442229568258488
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Calcification": {
+              "auroc": 0.8919298776996754,
+              "positive": 194,
+              "negative": 2791,
+              "unknown": 0,
+              "ci95": [
+                0.8722473509148652,
+                0.910159755793763
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Cardiomegaly": {
+              "auroc": 0.9356987688318135,
+              "positive": 307,
+              "negative": 2678,
+              "unknown": 0,
+              "ci95": [
+                0.9198830074938797,
+                0.9509231253151675
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Consolidation": {
+              "auroc": 0.9678346384993627,
+              "positive": 95,
+              "negative": 2890,
+              "unknown": 0,
+              "ci95": [
+                0.9574362979422881,
+                0.9759726849607107
+              ],
+              "valid_bootstraps": 1000
+            },
+            "ILD": {
+              "auroc": 0.8454499021026645,
+              "positive": 221,
+              "negative": 2764,
+              "unknown": 0,
+              "ci95": [
+                0.8234382928334334,
+                0.8661046029870071
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Infiltration": {
+              "auroc": 0.8716056218559665,
+              "positive": 58,
+              "negative": 2927,
+              "unknown": 0,
+              "ci95": [
+                0.8352225955611363,
+                0.9094517023287835
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Opacity": {
+              "auroc": 0.8511063508478193,
+              "positive": 84,
+              "negative": 2901,
+              "unknown": 0,
+              "ci95": [
+                0.8184468377623383,
+                0.8834038125714805
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Mediastinal shift": {
+              "auroc": 0.891096121416526,
+              "positive": 20,
+              "negative": 2965,
+              "unknown": 0,
+              "ci95": [
+                0.8322934029100484,
+                0.9444300450764418
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Nodule/Mass": {
+              "auroc": 0.9192090187563636,
+              "positive": 174,
+              "negative": 2811,
+              "unknown": 0,
+              "ci95": [
+                0.9018025965406883,
+                0.9357934073016068
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Other lesion": {
+              "auroc": 0.7891880156317845,
+              "positive": 94,
+              "negative": 2891,
+              "unknown": 0,
+              "ci95": [
+                0.7506815481846492,
+                0.8282973269243215
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural effusion": {
+              "auroc": 0.9840101061395424,
+              "positive": 111,
+              "negative": 2874,
+              "unknown": 0,
+              "ci95": [
+                0.9765156094692604,
+                0.9904881210760822
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural thickening": {
+              "auroc": 0.906237392415277,
+              "positive": 169,
+              "negative": 2816,
+              "unknown": 0,
+              "ci95": [
+                0.8833319034892798,
+                0.9262885462328247
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pulmonary fibrosis": {
+              "auroc": 0.8555862257265389,
+              "positive": 217,
+              "negative": 2768,
+              "unknown": 0,
+              "ci95": [
+                0.8258657021941233,
+                0.883905786662889
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        },
+        "es": {
+          "n": 2985,
+          "groups": 2985,
+          "macro": {
+            "all": {
+              "auroc": 0.8840684078604457,
+              "evaluable_labels": 14,
+              "requested_labels": 14,
+              "ci95": [
+                0.874675004707019,
+                0.8938020327445048
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "Aortic enlargement": {
+              "auroc": 0.8782114088443204,
+              "positive": 220,
+              "negative": 2765,
+              "unknown": 0,
+              "ci95": [
+                0.8601810426625824,
+                0.8963420683585162
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Atelectasis": {
+              "auroc": 0.8915223372935335,
+              "positive": 86,
+              "negative": 2899,
+              "unknown": 0,
+              "ci95": [
+                0.8702815468723942,
+                0.9131267077449869
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Calcification": {
+              "auroc": 0.822893542203031,
+              "positive": 194,
+              "negative": 2791,
+              "unknown": 0,
+              "ci95": [
+                0.7946570700173844,
+                0.8488761394150155
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Cardiomegaly": {
+              "auroc": 0.9427790197848072,
+              "positive": 307,
+              "negative": 2678,
+              "unknown": 0,
+              "ci95": [
+                0.9292707403497501,
+                0.9558778129480813
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Consolidation": {
+              "auroc": 0.9692842833727918,
+              "positive": 95,
+              "negative": 2890,
+              "unknown": 0,
+              "ci95": [
+                0.9594474179508663,
+                0.9774950093163954
+              ],
+              "valid_bootstraps": 1000
+            },
+            "ILD": {
+              "auroc": 0.8784877972117267,
+              "positive": 221,
+              "negative": 2764,
+              "unknown": 0,
+              "ci95": [
+                0.8547133884876456,
+                0.8993488907669962
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Infiltration": {
+              "auroc": 0.8680713452634803,
+              "positive": 58,
+              "negative": 2927,
+              "unknown": 0,
+              "ci95": [
+                0.8183432560590095,
+                0.9149540267392477
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Opacity": {
+              "auroc": 0.8398089328802877,
+              "positive": 84,
+              "negative": 2901,
+              "unknown": 0,
+              "ci95": [
+                0.7991372935796519,
+                0.877027465052802
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Mediastinal shift": {
+              "auroc": 0.785902192242833,
+              "positive": 20,
+              "negative": 2965,
+              "unknown": 0,
+              "ci95": [
+                0.683854066701159,
+                0.8664230236303037
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Nodule/Mass": {
+              "auroc": 0.9150443454900083,
+              "positive": 174,
+              "negative": 2811,
+              "unknown": 0,
+              "ci95": [
+                0.8961391152977858,
+                0.9338845260375497
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Other lesion": {
+              "auroc": 0.8235205369562177,
+              "positive": 94,
+              "negative": 2891,
+              "unknown": 0,
+              "ci95": [
+                0.7921541134739956,
+                0.8552132076998349
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural effusion": {
+              "auroc": 0.9844113424489207,
+              "positive": 111,
+              "negative": 2874,
+              "unknown": 0,
+              "ci95": [
+                0.9776557861396256,
+                0.9905138569473388
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural thickening": {
+              "auroc": 0.9045794950242065,
+              "positive": 169,
+              "negative": 2816,
+              "unknown": 0,
+              "ci95": [
+                0.8806911823666652,
+                0.9254319471482949
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pulmonary fibrosis": {
+              "auroc": 0.8724411310300738,
+              "positive": 217,
+              "negative": 2768,
+              "unknown": 0,
+              "ci95": [
+                0.8475977543381681,
+                0.8963835928647923
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        },
+        "pl": {
+          "n": 2985,
+          "groups": 2985,
+          "macro": {
+            "all": {
+              "auroc": 0.8851590260030474,
+              "evaluable_labels": 14,
+              "requested_labels": 14,
+              "ci95": [
+                0.8765964443559168,
+                0.8934895792497664
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "Aortic enlargement": {
+              "auroc": 0.8574371198421832,
+              "positive": 220,
+              "negative": 2765,
+              "unknown": 0,
+              "ci95": [
+                0.8350983400508898,
+                0.878485029019605
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Atelectasis": {
+              "auroc": 0.9054926718916706,
+              "positive": 86,
+              "negative": 2899,
+              "unknown": 0,
+              "ci95": [
+                0.88363076345884,
+                0.9260666311617792
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Calcification": {
+              "auroc": 0.7993347541988793,
+              "positive": 194,
+              "negative": 2791,
+              "unknown": 0,
+              "ci95": [
+                0.7703063241508432,
+                0.8285071275230641
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Cardiomegaly": {
+              "auroc": 0.941363212860003,
+              "positive": 307,
+              "negative": 2678,
+              "unknown": 0,
+              "ci95": [
+                0.9272048440454831,
+                0.9550192854992439
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Consolidation": {
+              "auroc": 0.9707776361318522,
+              "positive": 95,
+              "negative": 2890,
+              "unknown": 0,
+              "ci95": [
+                0.9618528050405971,
+                0.9781385741046762
+              ],
+              "valid_bootstraps": 1000
+            },
+            "ILD": {
+              "auroc": 0.8773107372749835,
+              "positive": 221,
+              "negative": 2764,
+              "unknown": 0,
+              "ci95": [
+                0.8538642705438403,
+                0.8981022354733545
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Infiltration": {
+              "auroc": 0.8779614292614539,
+              "positive": 58,
+              "negative": 2927,
+              "unknown": 0,
+              "ci95": [
+                0.8327924019362161,
+                0.9190468769243211
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung Opacity": {
+              "auroc": 0.8407035340851268,
+              "positive": 84,
+              "negative": 2901,
+              "unknown": 0,
+              "ci95": [
+                0.8021596157191121,
+                0.8788826728196081
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Mediastinal shift": {
+              "auroc": 0.8348060708263069,
+              "positive": 20,
+              "negative": 2965,
+              "unknown": 0,
+              "ci95": [
+                0.7791702702702704,
+                0.8867740421095183
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Nodule/Mass": {
+              "auroc": 0.9048851596969213,
+              "positive": 174,
+              "negative": 2811,
+              "unknown": 0,
+              "ci95": [
+                0.8847807325082535,
+                0.9246657096838613
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Other lesion": {
+              "auroc": 0.8114839156001384,
+              "positive": 94,
+              "negative": 2891,
+              "unknown": 0,
+              "ci95": [
+                0.7753319447119004,
+                0.8447556300019811
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural effusion": {
+              "auroc": 0.9829067062887522,
+              "positive": 111,
+              "negative": 2874,
+              "unknown": 0,
+              "ci95": [
+                0.9739997622111377,
+                0.9900616494086175
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pleural thickening": {
+              "auroc": 0.9106773635018827,
+              "positive": 169,
+              "negative": 2816,
+              "unknown": 0,
+              "ci95": [
+                0.8880242931847676,
+                0.930131037252993
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Pulmonary fibrosis": {
+              "auroc": 0.8770860525825097,
+              "positive": 217,
+              "negative": 2768,
+              "unknown": 0,
+              "ci95": [
+                0.8537543830194361,
+                0.9006787103481699
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        }
+      }
+    },
+    "lidc_idri": {
+      "manifest_sha256": "ca1f8c51e295f2ba860bd3f3ec3194d6f9d92e5d19f3a8f9f0a3db64edbb06a8",
+      "encoding": "3d",
+      "by_language": {
+        "en": {
+          "n": 132,
+          "groups": 132,
+          "macro": {
+            "all": {
+              "auroc": 0.6885330578512396,
+              "evaluable_labels": 2,
+              "requested_labels": 2,
+              "ci95": [
+                0.6032967002613941,
+                0.7734701461903166
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "Lung nodule": {
+              "auroc": 0.6296487603305785,
+              "positive": 88,
+              "negative": 44,
+              "unknown": 0,
+              "ci95": [
+                0.5185951529415707,
+                0.736403571470079
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung nodule at least 8 mm": {
+              "auroc": 0.7474173553719009,
+              "positive": 44,
+              "negative": 88,
+              "unknown": 0,
+              "ci95": [
+                0.6565118047382097,
+                0.8371072796934865
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        },
+        "es": {
+          "n": 132,
+          "groups": 132,
+          "macro": {
+            "all": {
+              "auroc": 0.7013171487603305,
+              "evaluable_labels": 2,
+              "requested_labels": 2,
+              "ci95": [
+                0.6241167883209692,
+                0.7794914457805089
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "Lung nodule": {
+              "auroc": 0.649793388429752,
+              "positive": 88,
+              "negative": 44,
+              "unknown": 0,
+              "ci95": [
+                0.5515564677360052,
+                0.7514425983318028
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung nodule at least 8 mm": {
+              "auroc": 0.7528409090909091,
+              "positive": 44,
+              "negative": 88,
+              "unknown": 0,
+              "ci95": [
+                0.6620182072241179,
+                0.8367194258152051
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        },
+        "pl": {
+          "n": 132,
+          "groups": 132,
+          "macro": {
+            "all": {
+              "auroc": 0.690470041322314,
+              "evaluable_labels": 2,
+              "requested_labels": 2,
+              "ci95": [
+                0.6061743605027747,
+                0.7716897291028917
+              ],
+              "valid_bootstraps": 1000
+            }
+          },
+          "per_class": {
+            "Lung nodule": {
+              "auroc": 0.652892561983471,
+              "positive": 88,
+              "negative": 44,
+              "unknown": 0,
+              "ci95": [
+                0.5390847135955832,
+                0.7550356537607092
+              ],
+              "valid_bootstraps": 1000
+            },
+            "Lung nodule at least 8 mm": {
+              "auroc": 0.7280475206611571,
+              "positive": 44,
+              "negative": 88,
+              "unknown": 0,
+              "ci95": [
+                0.6356094578472958,
+                0.813307887851873
+              ],
+              "valid_bootstraps": 1000
+            }
+          }
+        }
+      }
+    }
+  }
+}

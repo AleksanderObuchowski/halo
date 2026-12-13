@@ -1,0 +1,48 @@
+# Radstral stage 1: dense 2D image-text alignment of Clipstral at 560 px on one GPU.
+# Run once per seed (2026 and 2027, each with its own output_dir), then average the two EMA checkpoints with
+# scripts/after_training/merge_models.py --method linear --dtype float32.
+# Launch: halo launch multimodal-dense-alignment examples/embedding/mistral/radstral-dense-alignment.yaml -- --report_to=none
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data ---
+data_root: data/radstral
+
+# --- Training ---
+output_dir: checkpoints/radstral-dense-alignment
+seed: 2026
+max_steps: 1200
+warmup_steps: 60
+per_device_train_batch_size: 128
+weight_decay: 0.02
+max_grad_norm: 1.5
+ema_decay: 0.995
+
+# --- Batch-level objectives ---
+siglip_weight: 0.25
+proto_weight: 0.30
+base_anchor_weight: 0.08
+
+# --- Dense regularizers ---
+anti_sink_weight: 0.35
+sinder_weight: 0.08
+self_distill_weight: 0.18
+teacher_distill_weight: 0.22
+gram_anchor_weight: 0.30
+dense_on_slice_replay: true
+captioning_weight: 0.10
+blank_image_every: 2
+coordinate_head_weight: 0.30
+
+# --- Auxiliary batches ---
+resolution_consistency_weight: 0.50
+grounding_weight: 1.0
+counterfactual_weight: 0.50
+slice_replay_weight: 0.15
+delta_weight: 0.15
+
+# --- Logging ---
+logging_steps: 25

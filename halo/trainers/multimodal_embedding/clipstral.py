@@ -115,6 +115,22 @@ def configure_processor_image_size(processor: Any, image_size: int) -> None:
         processor.size = image_size
 
 
+def encode_texts(
+    model: nn.Module,
+    tokenizer: Any,
+    texts: list[str],
+    device: torch.device,
+    *,
+    max_length: int,
+) -> torch.Tensor:
+    """Tokenize ``texts`` and return the model's unnormalized text features."""
+    tokens = tokenizer(texts, padding=True, truncation=True, max_length=max_length, return_tensors="pt")
+    return model.get_text_features(
+        input_ids=tokens["input_ids"].to(device, non_blocking=True),
+        attention_mask=tokens["attention_mask"].to(device, non_blocking=True),
+    )
+
+
 def normalize_video_uint8_to_clipstral(frames_u8: torch.Tensor) -> torch.Tensor:
     """Normalize (T, 3, H, W) or (B, T, 3, H, W) uint8/float video tensors with Clipstral statistics."""
     x = frames_u8.float() / 255.0 if frames_u8.dtype == torch.uint8 else frames_u8.float()

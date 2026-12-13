@@ -1,0 +1,90 @@
+# Radstral-1B v6 Stage-1: Final SOTA 560px 2D Post-Training
+# Combines:
+#   - Pillar 1: Dense clinical annotations (CXR-24, uncertain masking, localized short EN/PL, spatial counterfactuals, tuple Jaccard)
+#   - Pillar 2: Multi-Modal Native 20x20 Spatial Grounding (9 sources: CXR/CT/MRI/HeadCT/Endoscopy) + Anti-Sink border regularizer
+#   - Pillar 3: R1-R7 surgical regression fixes (max_logit_scale=75, domain_scoped_geom, offline Base Clipstral coco_replay anchor, symmetric KoLeo)
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data ---
+data_2d_dir: /home/neuroai/aleksander/radstral_v6/data/sota_2d
+train_2d_filename: train_v6.jsonl
+delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
+teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+base_anchor_npz_path: /home/neuroai/aleksander/radstral_v6/teachers/coco_base_anchor_560.npz
+seg_manifest_path: /home/neuroai/aleksander/radstral_v6/masks/seg_v6_train.jsonl
+image_size: 560
+short_text_prob: 0.10
+localized_short_prob: 0.20
+paraphrase_text_prob: 0.25
+multilingual_text_prob: 0.40
+hard_neg_spatial_prob: 0.50
+augment_2d: true
+use_weighted_sampling: true
+replay_ratio: 0.08
+
+# --- Training (2x RTX PRO 6000 -> B_global=1024 via GradCache + 32 multi-modal spatial masks/step) ---
+loss_mode: radstral_2d
+output_dir: /home/neuroai/aleksander/radstral_v6/runs/v6_2d_stage1
+max_steps: 1000
+warmup_steps: 60
+per_device_train_batch_size: 512
+grad_cache_chunk_size: 64
+batch_size_seg: 16
+batch_size_delta: 32
+delta_weight: 0.60
+cir_weight: 1.00
+hard_neg_weight: 0.35
+gradient_checkpointing: true
+dataloader_num_workers: 6
+
+# --- Differential LRs ---
+vision_lr: 2.5e-5
+text_lr: 2.0e-5
+head_lr: 8.0e-5
+weight_decay: 0.02
+max_grad_norm: 1.5
+
+# --- CorLIP-PU + CXR-24 Prototypes (with uncertain masking) ---
+soft_target_alpha: 0.15
+text_soft_alpha: 0.10
+proto_loss_weight: 0.28
+proto_pu_neg_weight: 0.12
+proto_multilingual_prob: 0.25
+cxr_prototype_ontology: cxr24
+
+# --- Pillar 2: Multi-Modal 20x20 Spatial Grounding & Anti-Sink (0 extra inference params) ---
+seg_patch_weight: 0.18
+seg_cf_amax_weight: 0.12
+seg_global_weight: 0.08
+anti_sink_weight: 0.05
+
+# --- Pillar 3: Domain-Scoped Geometry + Base Anchor + Calibrated PU-SigLIP + R1 max_logit_scale=75 ---
+domain_scoped_geom: true
+base_anchor_weight: 0.15
+rankclip_weight: 0.40
+rankclip_temp: 0.07
+rankclip_target_temp: 0.35
+rankclip_label_blend: 0.20
+rankclip_tuple_blend: 0.25
+rankclip_teacher_blend: 0.45
+diff_iso_weight: 0.35
+koleo_weight: 0.04
+koleo_txt_weight: 0.02
+modgap_weight: 0.22
+siglip_weight: 0.25
+siglip_scale: 20.0
+siglip_bias: -11.0
+max_logit_scale: 75.0
+
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v6
+logging_steps: 10
+save_steps: 250

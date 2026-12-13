@@ -314,9 +314,14 @@ def test_the_start_banner_names_the_attention_backend_the_policy_was_built_with(
 
 
 def _required_values(dataclass_types) -> dict:
-    """The fields a script's configs refuse to construct without: the distillation teacher."""
+    """The fields a script's configs refuse to construct without: the distillation teacher, and the step budget,
+    data root and starting checkpoint of the multimodal stages."""
     declared = {field.name for config in dataclass_types for field in fields(config)}
-    return {"teacher_model": "org/teacher"} if "teacher_model" in declared else {}
+    required = {"teacher_model": "org/teacher", "data_root": "data", "init_checkpoint": "checkpoints/init"}
+    values = {name: value for name, value in required.items() if name in declared}
+    if any(config.__module__.startswith("halo.configs.multimodal_") for config in dataclass_types):
+        values["max_steps"] = 1
+    return values
 
 
 @pytest.mark.parametrize(

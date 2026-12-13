@@ -1,0 +1,388 @@
+{
+  "model": "CT-CLIP v2",
+  "checkpoint_source": "models/CT-CLIP-Related/CT-CLIP_v2.pt",
+  "ct_rate_repo": "ibrahimhamamci/CT-RATE",
+  "ct_rate_revision": "7d13bc33e987314ed0fbf285ae324fbcab6c99b3",
+  "ct_clip_code_revision": "a2a155c601987820433c01db69b64d701d3d229d",
+  "manifest_sha256": "f3d59427b4a197a1e421da4dd7a09947ee5f09a79ee82262158674bede30799f",
+  "volume_split": "dataset/valid_fixed",
+  "cases": [
+    "valid_100_a_1",
+    "valid_1015_a_2",
+    "valid_1029_a_1",
+    "valid_1033_a_2",
+    "valid_105_a_2",
+    "valid_1066_a_2",
+    "valid_1087_a_2",
+    "valid_1097_c_2",
+    "valid_1122_a_2",
+    "valid_1125_a_1",
+    "valid_1132_a_1",
+    "valid_116_a_2",
+    "valid_1186_a_1",
+    "valid_1195_a_1",
+    "valid_1202_a_2",
+    "valid_1211_a_2",
+    "valid_1214_b_2",
+    "valid_1220_a_2",
+    "valid_1242_a_2",
+    "valid_1250_a_1",
+    "valid_1253_a_1",
+    "valid_1258_a_2",
+    "valid_1275_a_2",
+    "valid_127_a_2",
+    "valid_128_a_2",
+    "valid_1290_a_2",
+    "valid_1295_a_2",
+    "valid_12_a_1",
+    "valid_1303_a_2",
+    "valid_138_a_1",
+    "valid_140_a_2",
+    "valid_154_a_1",
+    "valid_161_a_2",
+    "valid_180_b_1",
+    "valid_186_a_2",
+    "valid_197_a_2",
+    "valid_200_a_2",
+    "valid_216_a_2",
+    "valid_226_a_2",
+    "valid_231_a_2",
+    "valid_247_a_1",
+    "valid_271_a_1",
+    "valid_275_a_2",
+    "valid_292_a_1",
+    "valid_298_a_2",
+    "valid_301_a_2",
+    "valid_303_a_1",
+    "valid_319_a_2",
+    "valid_328_a_1",
+    "valid_333_b_2",
+    "valid_35_a_1",
+    "valid_361_a_1",
+    "valid_380_a_2",
+    "valid_391_a_2",
+    "valid_429_b_2",
+    "valid_453_a_2",
+    "valid_456_b_1",
+    "valid_466_a_2",
+    "valid_46_a_2",
+    "valid_471_a_2",
+    "valid_477_a_1",
+    "valid_484_b_1",
+    "valid_496_a_1",
+    "valid_514_a_2",
+    "valid_518_a_1",
+    "valid_539_a_2",
+    "valid_552_a_2",
+    "valid_558_a_1",
+    "valid_559_a_2",
+    "valid_567_a_1",
+    "valid_568_a_2",
+    "valid_580_a_1",
+    "valid_587_a_2",
+    "valid_589_b_1",
+    "valid_609_a_1",
+    "valid_61_a_1",
+    "valid_620_a_1",
+    "valid_63_b_2",
+    "valid_642_a_1",
+    "valid_643_b_1",
+    "valid_654_a_1",
+    "valid_659_a_1",
+    "valid_662_a_2",
+    "valid_66_a_1",
+    "valid_670_a_2",
+    "valid_704_a_2",
+    "valid_713_a_1",
+    "valid_728_a_2",
+    "valid_738_a_2",
+    "valid_740_a_1",
+    "valid_743_a_2",
+    "valid_744_a_2",
+    "valid_765_a_1",
+    "valid_767_a_2",
+    "valid_768_a_2",
+    "valid_76_a_1",
+    "valid_776_a_2",
+    "valid_779_a_2",
+    "valid_782_a_1",
+    "valid_793_a_1",
+    "valid_797_a_1",
+    "valid_808_a_2",
+    "valid_814_a_2",
+    "valid_819_a_1",
+    "valid_823_a_2",
+    "valid_825_b_1",
+    "valid_839_a_1",
+    "valid_842_a_2",
+    "valid_847_a_1",
+    "valid_84_a_2",
+    "valid_935_a_2",
+    "valid_937_h_2",
+    "valid_940_a_2",
+    "valid_945_a_1",
+    "valid_948_a_1",
+    "valid_961_a_2",
+    "valid_962_a_1",
+    "valid_965_a_2",
+    "valid_98_a_2",
+    "valid_998_a_2"
+  ],
+  "bootstrap_replicates": 1000,
+  "seed": 42,
+  "classification": {
+    "n": 120,
+    "groups": 120,
+    "macro": {
+      "all": {
+        "auroc": 0.7773024066326902,
+        "evaluable_labels": 18,
+        "requested_labels": 18,
+        "ci95": [
+          0.7423518930193601,
+          0.810969582975739
+        ],
+        "valid_bootstraps": 996
+      }
+    },
+    "per_class": {
+      "Arterial wall calcification": {
+        "auroc": 0.8680555555555555,
+        "positive": 48,
+        "negative": 72,
+        "unknown": 0,
+        "ci95": [
+          0.788790700965632,
+          0.9279430491871256
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Atelectasis": {
+        "auroc": 0.7799193186911699,
+        "positive": 23,
+        "negative": 97,
+        "unknown": 0,
+        "ci95": [
+          0.6786401761980709,
+          0.8606119276227323
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Bronchiectasis": {
+        "auroc": 0.7231025854879065,
+        "positive": 11,
+        "negative": 109,
+        "unknown": 0,
+        "ci95": [
+          0.5905813973570982,
+          0.8518677565124932
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Cardiomegaly": {
+        "auroc": 0.914095079232694,
+        "positive": 11,
+        "negative": 109,
+        "unknown": 0,
+        "ci95": [
+          0.8568408991306188,
+          0.9595750505390835
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Consolidation": {
+        "auroc": 0.7453617810760669,
+        "positive": 22,
+        "negative": 98,
+        "unknown": 0,
+        "ci95": [
+          0.648493857477853,
+          0.8390013450834879
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Coronary artery wall calcification": {
+        "auroc": 0.8898809523809524,
+        "positive": 36,
+        "negative": 84,
+        "unknown": 0,
+        "ci95": [
+          0.8230787942057068,
+          0.943578128925989
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Emphysema": {
+        "auroc": 0.8957983193277311,
+        "positive": 35,
+        "negative": 85,
+        "unknown": 0,
+        "ci95": [
+          0.8362031026758905,
+          0.9467370604440905
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Hiatal hernia": {
+        "auroc": 0.7506009615384616,
+        "positive": 16,
+        "negative": 104,
+        "unknown": 0,
+        "ci95": [
+          0.6240911458333334,
+          0.8558002695417789
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Interlobular septal thickening": {
+        "auroc": 0.7697697697697697,
+        "positive": 9,
+        "negative": 111,
+        "unknown": 0,
+        "ci95": [
+          0.6080360406223893,
+          0.9097023491554741
+        ],
+        "valid_bootstraps": 999
+      },
+      "Lung nodule": {
+        "auroc": 0.6513213981244672,
+        "positive": 69,
+        "negative": 51,
+        "unknown": 0,
+        "ci95": [
+          0.5483293189368771,
+          0.7511124401616877
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Lung opacity": {
+        "auroc": 0.389363722697056,
+        "positive": 81,
+        "negative": 39,
+        "unknown": 0,
+        "ci95": [
+          0.27856060000392197,
+          0.5011203226932363
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Lymphadenopathy": {
+        "auroc": 0.8355236957387494,
+        "positive": 27,
+        "negative": 93,
+        "unknown": 0,
+        "ci95": [
+          0.7595789473684211,
+          0.9018124684093575
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Medical material": {
+        "auroc": 0.892892892892893,
+        "positive": 9,
+        "negative": 111,
+        "unknown": 0,
+        "ci95": [
+          0.826077251552795,
+          0.9444931117100928
+        ],
+        "valid_bootstraps": 999
+      },
+      "Mosaic attenuation pattern": {
+        "auroc": 0.6386386386386386,
+        "positive": 9,
+        "negative": 111,
+        "unknown": 0,
+        "ci95": [
+          0.4605086936090225,
+          0.8143646936410095
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Peribronchial thickening": {
+        "auroc": 0.8198498748957465,
+        "positive": 11,
+        "negative": 109,
+        "unknown": 0,
+        "ci95": [
+          0.6886386386386385,
+          0.9196639150943395
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Pericardial effusion": {
+        "auroc": 0.8230994152046784,
+        "positive": 6,
+        "negative": 114,
+        "unknown": 0,
+        "ci95": [
+          0.7395879735570811,
+          0.9006840748152709
+        ],
+        "valid_bootstraps": 998
+      },
+      "Pleural effusion": {
+        "auroc": 0.8684399712437096,
+        "positive": 13,
+        "negative": 107,
+        "unknown": 0,
+        "ci95": [
+          0.7927120606406729,
+          0.9341226021684738
+        ],
+        "valid_bootstraps": 1000
+      },
+      "Pulmonary fibrotic sequela": {
+        "auroc": 0.7357293868921777,
+        "positive": 43,
+        "negative": 77,
+        "unknown": 0,
+        "ci95": [
+          0.6347327887745937,
+          0.824858452244836
+        ],
+        "valid_bootstraps": 1000
+      }
+    }
+  },
+  "retrieval_en": {
+    "n": 120,
+    "groups": 120,
+    "gallery": "fixed for bootstrap",
+    "recall": {
+      "i2t_r@1": {
+        "recall": 0.11666666666666667,
+        "ci95": [
+          0.06666666666666667,
+          0.18333333333333332
+        ],
+        "valid_bootstraps": 1000
+      },
+      "i2t_r@5": {
+        "recall": 0.3333333333333333,
+        "ci95": [
+          0.25,
+          0.425
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@1": {
+        "recall": 0.075,
+        "ci95": [
+          0.03333333333333333,
+          0.125
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@5": {
+        "recall": 0.325,
+        "ci95": [
+          0.24166666666666667,
+          0.4166666666666667
+        ],
+        "valid_bootstraps": 1000
+      }
+    }
+  }
+}

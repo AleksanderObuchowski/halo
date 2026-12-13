@@ -1,0 +1,286 @@
+{
+  "model": "stanfordmimi/Merlin",
+  "license": "MIT",
+  "checkpoint": "i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt",
+  "checkpoint_sha256": "e274ec09ba6cf86ab4e5b9923a346e1ef35b4150607896264941875975674ff6",
+  "weights_revision": "66dd07585de79e4d8d70d67806da88f3ccaa5a0c",
+  "code_revision": "e1552df771367aa2589ec7dcfd3151dc91f8ce74",
+  "clinical_longformer_revision": "5e2ebe8f6e98d4751eaf71a8514e0edbe73989a2",
+  "pretraining_domain": "Abdominal CT",
+  "domain_relationship": "Abdominal CT",
+  "dataset": "AbdomenAtlas/AbdomenAtlas3.0Mini",
+  "dataset_revision": "f94cd3f4b9aa046e681f00b21a880af39c511146",
+  "manifest_sha256": "c709bf5bd7940c1626ee77c21ed9f021f965289b7ec06553eac61223131b0eec",
+  "torch_version": "2.11.0+cu130",
+  "monai_version": "1.5.2",
+  "transformers_version": "5.24.1",
+  "cases": [
+    "BDMAP_00005338",
+    "BDMAP_00005339",
+    "BDMAP_00005341",
+    "BDMAP_00005342",
+    "BDMAP_00005343",
+    "BDMAP_00005345",
+    "BDMAP_00005346",
+    "BDMAP_00005347",
+    "BDMAP_00005348",
+    "BDMAP_00005359",
+    "BDMAP_00005363",
+    "BDMAP_00005364",
+    "BDMAP_00005365",
+    "BDMAP_00005366",
+    "BDMAP_00005367",
+    "BDMAP_00005368",
+    "BDMAP_00005369",
+    "BDMAP_00005370",
+    "BDMAP_00005371",
+    "BDMAP_00005372",
+    "BDMAP_00005374",
+    "BDMAP_00005375",
+    "BDMAP_00005377",
+    "BDMAP_00005378",
+    "BDMAP_00005379",
+    "BDMAP_00005380",
+    "BDMAP_00005388",
+    "BDMAP_00005389",
+    "BDMAP_00005392",
+    "BDMAP_00005393",
+    "BDMAP_00005394",
+    "BDMAP_00005396",
+    "BDMAP_00005397",
+    "BDMAP_00005398",
+    "BDMAP_00005399",
+    "BDMAP_00005400",
+    "BDMAP_00005408",
+    "BDMAP_00005410",
+    "BDMAP_00005411",
+    "BDMAP_00005412",
+    "BDMAP_00005413",
+    "BDMAP_00005415",
+    "BDMAP_00005417",
+    "BDMAP_00005420",
+    "BDMAP_00005422",
+    "BDMAP_00005424",
+    "BDMAP_00005425",
+    "BDMAP_00005429",
+    "BDMAP_00005430",
+    "BDMAP_00005432",
+    "BDMAP_00005434",
+    "BDMAP_00005435",
+    "BDMAP_00005440",
+    "BDMAP_00005441",
+    "BDMAP_00005442",
+    "BDMAP_00005443",
+    "BDMAP_00005444",
+    "BDMAP_00005445",
+    "BDMAP_00005447",
+    "BDMAP_00005448",
+    "BDMAP_00005449",
+    "BDMAP_00005451",
+    "BDMAP_00005453",
+    "BDMAP_00005454",
+    "BDMAP_00005455",
+    "BDMAP_00005459",
+    "BDMAP_00005460",
+    "BDMAP_00005461",
+    "BDMAP_00005463",
+    "BDMAP_00005466",
+    "BDMAP_00005469",
+    "BDMAP_00005470",
+    "BDMAP_00005473",
+    "BDMAP_00005475",
+    "BDMAP_00005476",
+    "BDMAP_00005477",
+    "BDMAP_00005478",
+    "BDMAP_00005479",
+    "BDMAP_00005481",
+    "BDMAP_00005482",
+    "BDMAP_00005483",
+    "BDMAP_00005485",
+    "BDMAP_00005486",
+    "BDMAP_00005487",
+    "BDMAP_00005490",
+    "BDMAP_00005491",
+    "BDMAP_00005493",
+    "BDMAP_00005496",
+    "BDMAP_00005497",
+    "BDMAP_00005498",
+    "BDMAP_00005500",
+    "BDMAP_00005502",
+    "BDMAP_00005506",
+    "BDMAP_00005508",
+    "BDMAP_00005509",
+    "BDMAP_00005510",
+    "BDMAP_00005512",
+    "BDMAP_00005513",
+    "BDMAP_00005518",
+    "BDMAP_00005522",
+    "BDMAP_00005523",
+    "BDMAP_00005525",
+    "BDMAP_00005528",
+    "BDMAP_00005529",
+    "BDMAP_00005530",
+    "BDMAP_00005531",
+    "BDMAP_00005533",
+    "BDMAP_00005534",
+    "BDMAP_00005535",
+    "BDMAP_00005537",
+    "BDMAP_00005541",
+    "BDMAP_00005543",
+    "BDMAP_00005544",
+    "BDMAP_00005546",
+    "BDMAP_00005547",
+    "BDMAP_00005548",
+    "BDMAP_00005553",
+    "BDMAP_00005554",
+    "BDMAP_00005556",
+    "BDMAP_00005562"
+  ],
+  "bootstrap_replicates": 1000,
+  "seed": 42,
+  "preprocessing": {
+    "input": "Raw NIfTI; CT-RATE uses dataset/valid_fixed",
+    "orientation": "RAS",
+    "spacing_mm": [
+      1.5,
+      1.5,
+      3
+    ],
+    "hu_window": [
+      -1000,
+      1000
+    ],
+    "tensor_shape": [
+      1,
+      224,
+      224,
+      160
+    ],
+    "image_forward": "CUDA BF16 autocast",
+    "text_forward": "FP32"
+  },
+  "classification": {
+    "n": 120,
+    "groups": 120,
+    "macro": {
+      "primary_min_5_pos_and_neg": {
+        "auroc": 0.6311307213461381,
+        "evaluable_labels": 3,
+        "requested_labels": 3,
+        "ci95": [
+          0.5068524795392965,
+          0.7504360569264912
+        ],
+        "valid_bootstraps": 1000
+      },
+      "all": {
+        "auroc": 0.6311307213461381,
+        "evaluable_labels": 3,
+        "requested_labels": 4,
+        "ci95": [
+          0.5068524795392965,
+          0.7504360569264912
+        ],
+        "valid_bootstraps": 1000
+      }
+    },
+    "per_class": {
+      "liver lesion": {
+        "auroc": 0.5802781289506953,
+        "positive": 7,
+        "negative": 113,
+        "unknown": 0,
+        "ci95": [
+          0.30553774928774924,
+          0.8547302991993257
+        ],
+        "valid_bootstraps": 1000
+      },
+      "pancreas lesion": {
+        "auroc": 0.5675,
+        "positive": 20,
+        "negative": 100,
+        "unknown": 0,
+        "ci95": [
+          0.4083453583453583,
+          0.7320236008626141
+        ],
+        "valid_bootstraps": 1000
+      },
+      "kidney lesion": {
+        "auroc": 0.7456140350877193,
+        "positive": 6,
+        "negative": 114,
+        "unknown": 0,
+        "ci95": [
+          0.5099592639415648,
+          0.9181034482758621
+        ],
+        "valid_bootstraps": 1000
+      },
+      "colon lesion": {
+        "auroc": null,
+        "positive": 0,
+        "negative": 120,
+        "unknown": 0,
+        "ci95": null,
+        "valid_bootstraps": 0
+      }
+    }
+  },
+  "retrieval_en": {
+    "n": 120,
+    "groups": 120,
+    "gallery": "fixed for bootstrap",
+    "recall": {
+      "i2t_r@1": {
+        "recall": 0.03333333333333333,
+        "ci95": [
+          0.008333333333333333,
+          0.06666666666666667
+        ],
+        "valid_bootstraps": 1000
+      },
+      "i2t_r@5": {
+        "recall": 0.08333333333333333,
+        "ci95": [
+          0.041666666666666664,
+          0.13333333333333333
+        ],
+        "valid_bootstraps": 1000
+      },
+      "i2t_r@10": {
+        "recall": 0.14166666666666666,
+        "ci95": [
+          0.08333333333333333,
+          0.2
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@1": {
+        "recall": 0.008333333333333333,
+        "ci95": [
+          0.0,
+          0.025
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@5": {
+        "recall": 0.058333333333333334,
+        "ci95": [
+          0.016666666666666666,
+          0.10020833333333315
+        ],
+        "valid_bootstraps": 1000
+      },
+      "t2i_r@10": {
+        "recall": 0.125,
+        "ci95": [
+          0.06666666666666667,
+          0.18333333333333332
+        ],
+        "valid_bootstraps": 1000
+      }
+    }
+  }
+}

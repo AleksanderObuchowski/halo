@@ -1,0 +1,33 @@
+# Radstral stage 2: volume-text alignment of the Clipstral temporal encoder on one GPU; the 2D towers stay frozen.
+# init_checkpoint is the average of the two stage-1 EMA checkpoints written by
+# scripts/after_training/merge_models.py --method linear --dtype float32.
+# Launch: halo launch multimodal-temporal-alignment examples/embedding/mistral/radstral-temporal-alignment.yaml -- --report_to=none
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+trust_remote_code: true
+attn_implementation: sdpa
+init_checkpoint: checkpoints/radstral-dense-alignment-average
+
+# --- Data ---
+data_root: data/radstral
+
+# --- Training ---
+output_dir: checkpoints/radstral-temporal-alignment
+seed: 2026
+max_steps: 500
+warmup_steps: 40
+per_device_train_batch_size: 12
+learning_rate: 4.0e-5
+weight_decay: 0.02
+max_grad_norm: 1.5
+ema_decay: 0.99
+
+# --- Objectives ---
+focal_weight: 0.60
+centred_residual_weight: 1.20
+bhsd_slice_weight: 0.15
+delta_weight: 0.15
+
+# --- Logging ---
+logging_steps: 25

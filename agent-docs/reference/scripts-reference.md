@@ -55,6 +55,8 @@ Which parallelism axes each trainer takes: [Trainer compatibility](trainer-archi
 | `scripts/training/grpo/environmental.py` | [Async GRPO with Environments](../training-methods/async-grpo/README.md); `environment_type` picks the [environment](../training-methods/async-grpo/environments/README.md#registry) |
 | `scripts/training/classification.py` | [Sequence classification](../training-methods/classification.md), multi-class or multi-label |
 | `scripts/training/embedding.py` | [Embedding fine-tuning](../training-methods/embedding.md) with SBERT losses |
+| `scripts/training/multimodal_dense_alignment.py` | [Dense alignment](../training-methods/multimodal-alignment.md#dense-alignment) of Clipstral's 2D towers on image-text pairs; one process, one GPU |
+| `scripts/training/multimodal_temporal_alignment.py` | [Temporal alignment](../training-methods/multimodal-alignment.md#temporal-alignment) of Clipstral's temporal encoder on volume-text pairs; one process, one GPU |
 | `scripts/training/distillation/teacher_distill.py` | [Teacher distillation](../training-methods/distillation/teacher-distillation.md), off-policy, text or VLM |
 | `scripts/training/distillation/self_distill.py` | [Self-distillation](../training-methods/distillation/self-distillation.md): offline privileged-context SDPG, text or VLM |
 

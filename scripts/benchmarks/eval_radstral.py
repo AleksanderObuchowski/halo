@@ -12,7 +12,7 @@ Evaluates Clipstral (base or post-trained checkpoint, with optional WiSE-FT inte
 Example (zero-token judge rerun on base vs fine-tuned model):
     python scripts/benchmarks/eval_radstral.py \
         --model mistralai/Mistral-Multimodal-Embed-1B \
-        --hf_eval_repo AleksanderObuchowski/Radstral-Eval-Suite \
+        --hf_eval_repo lion-ai/Radstral-1B-Eval \
         --seed 42 --output results/eval_base_seed42.json
 """
 
@@ -717,8 +717,8 @@ def main() -> None:
     parser.add_argument("--wise_alpha", type=float, default=None)
     parser.add_argument("--image_size", type=int, default=448)
     parser.add_argument("--hf_eval_repo", type=str, default=None)
-    parser.add_argument("--data_2d", type=str, default="data/full_2d")
-    parser.add_argument("--data_3d", type=str, default="data/full_3d_ct")
+    parser.add_argument("--data_2d", "--data-2d", type=str, default="data/full_2d")
+    parser.add_argument("--data_3d", "--data-3d", type=str, default="data/full_3d_ct")
     parser.add_argument("--data_general", type=str, default="data/eval_general")
     parser.add_argument("--skip_3d", action="store_true")
     parser.add_argument("--skip_general", action="store_true")

@@ -1,0 +1,49 @@
+# Radstral v4 Stage-1: High-Res (560px) 2D Multilingual + Token-Factory-Enriched Post-Training with GradCache (B_global=1024)
+# Launch: halo launch multimodal-embedding examples/embedding/mistral/radstral-clipstral-1b-v4-2d.yaml -n 2
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data (290k 2D + Fixed ReX Negations + Token Factory Paraphrases/HardNeg/ES+PL + 100k Cross-Patient RadDelta) ---
+data_2d_dir: data/sota_2d
+train_2d_filename: train_v4_tf.jsonl
+delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
+image_size: 560
+short_text_prob: 0.15
+paraphrase_text_prob: 0.45
+multilingual_text_prob: 0.55
+augment_2d: true
+use_weighted_sampling: true
+
+# --- Training (2x RTX PRO 6000 -> B_global=1024 via exact distributed GradCache, ~2.47 epochs) ---
+loss_mode: radstral_2d
+output_dir: checkpoints/radstral-clipstral-1b-v4-2d
+max_steps: 700
+warmup_steps: 45
+per_device_train_batch_size: 512
+grad_cache_chunk_size: 64
+batch_size_delta: 32
+delta_weight: 0.6
+cir_weight: 1.0
+hard_neg_weight: 0.35
+gradient_checkpointing: true
+dataloader_num_workers: 6
+vision_lr: 3.0e-5
+text_lr: 6.0e-5
+head_lr: 1.2e-4
+weight_decay: 0.02
+max_grad_norm: 2.0
+soft_target_alpha: 0.15
+proto_loss_weight: 0.25
+proto_pu_neg_weight: 0.12
+proto_multilingual_prob: 0.25
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v4
+logging_steps: 10
+save_steps: 175

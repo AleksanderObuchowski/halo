@@ -1,0 +1,7 @@
+{
+  "seed": 20261204,
+  "ct_rate_volumes": 120,
+  "ct_rate_unique_patients": 120,
+  "ct_rate_patient_overlap_with_train_or_dev": 0,
+  "ct_rate_delta_3d_pairs": 300
+}

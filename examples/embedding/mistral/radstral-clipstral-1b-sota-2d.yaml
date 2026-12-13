@@ -1,0 +1,41 @@
+# Radstral Phase 3 SOTA Stage-1: High-Res (560px) 2D Radiology Foundation Post-Training with GradCache (B_global=512)
+# Launch: halo launch multimodal-embedding examples/embedding/mistral/radstral-clipstral-1b-sota-2d.yaml -n 2
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data ---
+data_2d_dir: data/sota_2d
+delta_pairs_filename: train_delta_pairs_mix.jsonl
+image_size: 560
+short_text_prob: 0.20
+augment_2d: true
+use_weighted_sampling: true
+
+# --- Training (2x RTX PRO 6000 -> B_global=512 via exact distributed GradCache, ~2.12 epochs) ---
+loss_mode: radstral_2d
+output_dir: checkpoints/radstral-clipstral-1b-sota-2d
+max_steps: 1200
+warmup_steps: 60
+per_device_train_batch_size: 256
+grad_cache_chunk_size: 64
+batch_size_delta: 32
+gradient_checkpointing: true
+dataloader_num_workers: 6
+vision_lr: 2.5e-5
+text_lr: 5.0e-5
+head_lr: 1.0e-4
+weight_decay: 0.02
+max_grad_norm: 2.0
+soft_target_alpha: 0.15
+proto_loss_weight: 0.25
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v3
+logging_steps: 10
+save_steps: 300

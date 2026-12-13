@@ -1,0 +1,89 @@
+# Radstral-1B v5 Stage-2: Joint High-Res 2D (560px, B_global=512) + Native 16-Slice 3D CT/MRI Video-RoPE (B_global_3d=48)
+# Includes 50-step head-only warmup (eliminates Stage-2 grad spikes), cleaned 3D manifests, 3D-specific text probs, and joint 2D+3D Geometry Alignment!
+# Launch: bash /home/neuroai/aleksander/radstral_v5/launch_v5_stage2.sh <stage1_ckpt>
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-Multimodal-Embed-1B
+init_checkpoint: /home/neuroai/aleksander/radstral_v5/runs/v5_2d_stage1/checkpoint_final
+trust_remote_code: true
+attn_implementation: sdpa
+
+# --- Data (Cleaned v5 2D + Cleaned v5 3D + Frozen Teacher Graphs for both 2D and 3D) ---
+data_2d_dir: /ai/projects/neuroai/radstral/data/sota_2d
+data_3d_dir: /ai/projects/neuroai/radstral/data/sota_3d
+train_2d_filename: train_v5.jsonl
+delta_pairs_filename: train_delta_pairs_v4_tf.jsonl
+train_3d_filename: train_v5.jsonl
+delta_3d_pairs_filename: train_delta_3d_v4_tf.jsonl
+teacher_text_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_2d_v5_bge_cxr.npy
+teacher_text_3d_emb_path: /home/neuroai/aleksander/radstral_v5/teachers/teacher_3d_v5_bge_cxr.npy
+image_size: 560
+short_text_prob: 0.15
+short_text_prob_3d: 0.15
+paraphrase_text_prob: 0.25
+multilingual_text_prob: 0.30
+paraphrase_text_prob_3d: 0.12
+multilingual_text_prob_3d: 0.10
+region_text_prob_3d: 0.20
+augment_2d: true
+augment_3d: true
+use_weighted_sampling: true
+
+# --- Training (2x RTX PRO 6000 -> B_global_2d=512 via GradCache, B_global_3d=48 x 16 slices Video-RoPE) ---
+loss_mode: radstral_joint
+output_dir: /home/neuroai/aleksander/radstral_v5/runs/v5_full_stage2
+max_steps: 800
+warmup_steps: 45
+freeze_backbones_warmup_steps: 50
+per_device_train_batch_size: 256
+grad_cache_chunk_size: 64
+batch_size_delta: 32
+delta_weight: 0.65
+cir_weight: 1.40
+hard_neg_weight: 0.35
+batch_size_3d: 24
+ct3d_every: 1
+ct3d_weight: 0.85
+ct3d_delta_weight: 0.30
+ct3d_distill_weight: 0.20
+ct3d_distill_slices: 6
+gradient_checkpointing: true
+dataloader_num_workers: 6
+
+# --- CorLIP-PU + CXR20 & CT-RATE-18 Prototypes ---
+soft_target_alpha: 0.15
+text_soft_alpha: 0.10
+proto_loss_weight: 0.25
+proto_pu_neg_weight: 0.12
+proto_3d_loss_weight: 0.30
+proto_multilingual_prob: 0.20
+use_extended_cxr_prototypes: true
+
+# --- Joint 2D + 3D Geometric Alignment & PU-SigLIP (bias=-10.5 calibrated for B=512) ---
+rankclip_weight: 0.45
+rankclip_temp: 0.07
+rankclip_target_temp: 0.35
+rankclip_label_blend: 0.25
+rankclip_teacher_blend: 0.50
+diff_iso_weight: 0.35
+koleo_weight: 0.05
+modgap_weight: 0.25
+siglip_weight: 0.25
+siglip_scale: 20.0
+siglip_bias: -10.5
+max_logit_scale: 45.0
+
+# --- Gentle Stage-2 LRs (preserve Stage-1 2D/OOD/Atlas geometry while adding 3D Video-RoPE & CIR) ---
+vision_lr: 5.0e-6
+text_lr: 5.0e-6
+head_lr: 6.0e-5
+weight_decay: 0.02
+max_grad_norm: 1.0
+wise_ft_alpha: 0.85
+
+# --- Logging & Checkpointing ---
+report_to:
+  - trackio
+trackio_project: radstral-sota-v5
+logging_steps: 10
+save_steps: 200

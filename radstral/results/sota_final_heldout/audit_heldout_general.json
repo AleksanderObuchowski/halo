@@ -1,0 +1,5 @@
+{
+  "flickr8k_count": 500,
+  "indices": "500..999",
+  "overlap_with_dev_0_499": 0
+}

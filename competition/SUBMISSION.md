@@ -7,7 +7,7 @@
 - Best-use tracks: `nebius`
 - Team: thelion.ai
 - Team lead: @AleksanderObuchowski
-- Branch of the public fork that holds the final code: `basia`
+- Branch of the public fork that holds the final code: `submission`
 
 ## What changed and why
 

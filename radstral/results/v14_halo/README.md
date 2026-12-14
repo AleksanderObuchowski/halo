@@ -2,25 +2,48 @@
 
 The six JSON files are paired evaluations of the released weights on December 14, 2026 (Warsaw time). Each JSON file contains aggregate scores only. The base checkout was `2edfc96f20515d17341b90bbee25ac3186076df2` and the training code was `06419d6a`. The two sides ran concurrently, one RTX PRO 6000 Blackwell per side. We used the same local Python environment for both. The official judging image was not tested.
 
-## Evaluation
+## Public evaluation
 
-Use the command in [the manifest](../../../competition/submission.yaml) with `MODEL`, `SEED` and `OUTPUT` set for each run. Its bootstrap downloads the same evaluation script for both checkouts. The original Halo base has no evaluator for Clipstral. The script's SHA-256 is `93d1450ae839aaff7fc78be4dea3ba9d717fe9c06389cdd93428d1c78ed83e85`. The submitted copy can also be run directly from the project root.
+Use the [public evaluation package](https://huggingface.co/datasets/lion-ai/MedClipstral-Eval/tree/d61b3e661344f57106d565920bacfff4c37a5e50) from a clean Halo checkout. The command downloads a pinned runner, the same evaluator on both sides and an ordered index of test rows. It needs no credentials. The original Halo base has no Clipstral evaluator. The pinned evaluator has an obsolete docstring example for a gated archive. Use the public runner below. The local evaluator differs only in the corrected docstring. The pinned file's SHA-256 is `93d1450ae839aaff7fc78be4dea3ba9d717fe9c06389cdd93428d1c78ed83e85`.
+
+The following loop explicitly selects each model. With MODEL unset, the base checkout selects Clipstral and the submission selects MedClipstral. The runner checks for the Halo root and detects the submitted evaluator at `scripts/benchmarks/eval_radstral.py`. Use the same software environment for both runs.
 
 ```bash
 set -eu
 export OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 OMP_NUM_THREADS=4
 for model in mistralai/Mistral-Multimodal-Embed-1B lion-ai/MedClipstral-1B; do
   for seed in 42 43 44; do
-    python scripts/benchmarks/eval_radstral.py --model "$model" \
-      --hf_eval_repo lion-ai/Radstral-1B-Eval --image_size 560 --seed "$seed" \
-      --output "/tmp/${model##*/}-$seed.json"
+    MODEL="$model" SEED="$seed" OUTPUT="/tmp/${model##*/}-$seed.json" python -c 'from huggingface_hub import snapshot_download; import pathlib,subprocess,sys; p=pathlib.Path(snapshot_download("lion-ai/MedClipstral-Eval",repo_type="dataset",revision="d61b3e661344f57106d565920bacfff4c37a5e50",token=False)); subprocess.run([sys.executable,str(p/"public_eval.py")],check=True)'
   done
 done
 ```
 
-[Evaluation package](https://huggingface.co/datasets/lion-ai/Radstral-1B-Eval) revision `a9c2fc096a804d868542b19a76ef39d1baccc16c` requires access approval. The clean source exports used authorized Hub access and the local download cache. An anonymous fetch returned HTTP 401. The competition's credential-free rerun is blocked while this gate remains.
+Allow about 14 GB of free disk space for both models and the shared source cache. The first run including downloads took about 3 min 11 s. A cached rerun took about 77 s. Download times depend on network conditions. The runner reads the following public test splits and creates disposable JPEGs and JSONL files locally. The model runs offline once the inputs are ready.
+
+| Source | Revision | Selection |
+|---|---|---|
+| timm/nih-chest-xray-14 | c1bf579641b3256b4d49924436984b82bee5834d | 2,000 images and 600 synthetic cross-patient RadDelta comparisons |
+| eltorio/ROCOv2-radiology | 80ffeef4eb8d34d27cb5c2815305f1d8aee8a83c | 1,000 image-caption pairs |
+| jxie/flickr8k | 56f58c967835f7c508d684f36bd7897cca9d7634 | Test rows 500–999 with the first caption |
+
+The [NIH Clinical Center](https://nihcc.app.box.com/v/ChestXray-NIHCC) supplied the original chest radiographs. See X. Wang et al., *ChestX-ray8*, CVPR 2017, pp. 2097–2106. The [dataset card](https://huggingface.co/datasets/lion-ai/MedClipstral-Eval) provides credits and the index format. The preprocessing follows [the held-out split builder](../../scripts/build_heldout_eval.py). We verified byte equality for all 3,500 reconstructed JPEGs, matching captions, labels and patient groups, and the same 600 ordered pairs, directions and prompts as in the original evaluation.
+
+We pin Clipstral and its processor to `bfdaf7bd6fd65a1c3c5cbb3cecf884ce153751ff` and MedClipstral to `44d498302d98121d9f232c9c7ce55e588b9ec434`. The base processor is shared. The JSON files here identify models by repository name. The public runner reports the corresponding snapshot hash when loading from the local cache.
 
 We use the arithmetic mean of three evaluations per model, including deterministic metrics. The small variation in linear probe scores across environments does not affect the zero-shot headline. The separate nine-dataset analysis in the [technical writeup](https://huggingface.co/spaces/lion-ai/MedClipstral) uses different preprocessing and scoring. Only the matched-resolution four-suite evaluation is claimed in the manifest.
+
+## Nebius Token Factory usage
+
+We used the five models in the manifest for report enrichment, translations and change descriptions. These are aggregate API counters from five production job summaries. The pilot and work preceding a restarted counter are excluded. The counts measure generation activity, not the number of examples retained for v14.
+
+| Generation job | Successful requests | Input tokens | Output tokens | Total tokens |
+|---|---:|---:|---:|---:|
+| ct3d_enrich_all | 6,379 | 3,957,516 | 2,581,546 | 6,539,062 |
+| delta_2d_25k | 22,410 | 6,614,442 | 1,662,331 | 8,276,773 |
+| delta_3d_10k | 10,000 | 2,955,323 | 757,058 | 3,712,381 |
+| multilingual_2d_24k | 14,557 | 5,240,240 | 5,018,190 | 10,258,430 |
+| rex_enrich_35k | 18,173 | 11,993,422 | 3,179,450 | 15,172,872 |
+| Total | 71,519 | 30,760,943 | 13,198,575 | 43,959,518 |
 
 ## Data preparation
 

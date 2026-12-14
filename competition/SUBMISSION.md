@@ -15,7 +15,7 @@ We added image–text and volume training in `halo/trainers/multimodal_embedding
 
 ## Result
 
-[MedClipstral v14](https://huggingface.co/lion-ai/MedClipstral-1B) reached **0.791014** NIH14 zero-shot macro AUROC versus **0.579627** for Clipstral. Fixed weights per side, paired evaluation seeds 42, 43 and 44. Both encoders at 560 px, 64 images per batch, text batches of 128, up to 256 tokens. NIH14 has 2,000 images, RadDelta 600 pairs, ROCOv2 1,000 pairs and Flickr8k 500 pairs. One RTX 6000 PRO per evaluation, two in parallel. Training on 4 B300s used seed 2026, dense restart 2027 and joint seed 2026. Repeats evaluate fixed checkpoints. The separate nine-dataset ranking in the [technical writeup](https://huggingface.co/spaces/lion-ai/MedClipstral) uses a different protocol.
+[MedClipstral v14](https://huggingface.co/lion-ai/MedClipstral-1B) reached **0.791014** NIH14 zero-shot macro AUROC versus **0.579627** for Clipstral. Arithmetic means across paired evaluation seeds 42, 43 and 44 with fixed weights per side. Both encoders at 560 px, 64 images per batch, text batches of 128, up to 256 tokens. NIH14 has 2,000 images, RadDelta 600 pairs, ROCOv2 1,000 pairs and Flickr8k 500 pairs. One RTX 6000 PRO per evaluation, two in parallel. Training on 4 B300s used seed 2026, dense restart 2027 and joint seed 2026. Repeats evaluate fixed checkpoints. The separate nine-dataset ranking in the [technical writeup](https://huggingface.co/spaces/lion-ai/MedClipstral) uses a different protocol.
 
 | Measurement | Clipstral | MedClipstral |
 |---|---:|---:|
@@ -51,10 +51,10 @@ We added image–text and volume training in `halo/trainers/multimodal_embedding
 ## How to reproduce
 
 ```bash
-python -c 'from huggingface_hub import hf_hub_download; import hashlib,os,pathlib,subprocess,sys; p=pathlib.Path(hf_hub_download("lion-ai/Radstral-1B-Eval","eval_radstral.py",repo_type="dataset",revision="a9c2fc096a804d868542b19a76ef39d1baccc16c")); assert hashlib.sha256(p.read_bytes()).hexdigest()=="93d1450ae839aaff7fc78be4dea3ba9d717fe9c06389cdd93428d1c78ed83e85"; subprocess.run([sys.executable,str(p),"--model",os.getenv("MODEL","lion-ai/MedClipstral-1B" if pathlib.Path("scripts/benchmarks/eval_radstral.py").is_file() else "mistralai/Mistral-Multimodal-Embed-1B"),"--hf_eval_repo","lion-ai/Radstral-1B-Eval","--image_size","560","--seed",os.getenv("SEED","42"),"--output",os.getenv("OUTPUT","/tmp/medclipstral.json")],check=True)'
+python -c 'from huggingface_hub import snapshot_download; import pathlib,subprocess,sys; p=pathlib.Path(snapshot_download("lion-ai/MedClipstral-Eval",repo_type="dataset",revision="d61b3e661344f57106d565920bacfff4c37a5e50",token=False)); subprocess.run([sys.executable,str(p/"public_eval.py")],check=True)'
 ```
 
-One RTX 6000 PRO, up to 1.7 minutes observed per run. Set `SEED` to 42, 43 or 44 and use distinct `OUTPUT` paths. The original checkout defaults to Clipstral and the submission defaults to MedClipstral. Set `MODEL` explicitly to select either. See [training, hashes and run records](../radstral/results/v14_halo/README.md) and the [project post](https://x.com/AlexObuchowski/status/2132205193521410113).
+Run from the Halo checkout root on one RTX 6000 PRO. The first run including downloads took about 3 min 11 s. A cached rerun took about 77 s. Set `SEED` to 42, 43 or 44 and use distinct `OUTPUT` paths. The original checkout defaults to Clipstral and the submission defaults to MedClipstral. Set `MODEL` explicitly to select either. See [training, hashes and run records](../radstral/results/v14_halo/README.md) and the [project post](https://x.com/AlexObuchowski/status/2132205193521410113).
 
 ## What it builds on
 
@@ -62,7 +62,7 @@ One RTX 6000 PRO, up to 1.7 minutes observed per run. Set `SEED` to 42, 43 or 44
 
 ## Limits
 
-Both data packages require access approval. The training inventory omits restricted files and some generated text. Full replay needs separate source agreements. The reported paired rerun used authorized access. Anonymous evaluation is currently blocked. Flickr8k R@1 and R@10 declined. Cross-patient change pairs do not establish longitudinal performance. Research only. See [training data](https://huggingface.co/datasets/lion-ai/Radstral-1B-Train) and [evaluation data](https://huggingface.co/datasets/lion-ai/Radstral-1B-Eval).
+Evaluation requires no login. The training inventory requires approval and omits restricted files and some generated text. Full replay needs separate source agreements. Flickr8k R@1 and R@10 declined. Cross-patient change pairs do not establish longitudinal performance. Research only. See [training data](https://huggingface.co/datasets/lion-ai/Radstral-1B-Train) and [evaluation data](https://huggingface.co/datasets/lion-ai/MedClipstral-Eval).
 
 ## Acknowledgment
 

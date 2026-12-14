@@ -9,11 +9,10 @@ Evaluates Clipstral (base or post-trained checkpoint, with optional WiSE-FT inte
   5. CT-RATE 3D Chest CT: Native 3D Video-RoPE vs 2D-mean-slice 18-class AUROC, report retrieval, and 3D RadDelta.
   6. General-Domain Non-Regression (Flickr8k, when present): Natural-image retrieval retention (R@1 / R@5 / R@10).
 
-Example (zero-token judge rerun on base vs fine-tuned model):
-    python scripts/benchmarks/eval_radstral.py \
-        --model mistralai/Mistral-Multimodal-Embed-1B \
-        --hf_eval_repo lion-ai/Radstral-1B-Eval \
-        --seed 42 --output results/eval_base_seed42.json
+For the anonymous four-suite rerun, run the pinned command in competition/submission.yaml
+or use the local copy from the submission checkout:
+    MODEL=mistralai/Mistral-Multimodal-Embed-1B SEED=42 OUTPUT=/tmp/base.json python scripts/benchmarks/public_eval.py
+The legacy --hf_eval_repo option requires access to the selected archive.
 """
 
 from __future__ import annotations
